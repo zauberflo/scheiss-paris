@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Jeder Tisch ist ein eigener Bereich. Wer den Tischcode kennt, darf lesen und schreiben.
+    // Eine Liste aller Tische kann niemand abrufen.
+    match /tische/{tisch}/{sammlung}/{id} {
+      allow read, delete: if sammlung in ['players', 'games'] && tisch.size() >= 6;
+      allow create, update: if sammlung in ['players', 'games'] && tisch.size() >= 6
+                            && request.resource.data.id == id;
+    }
+  }
+}

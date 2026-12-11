@@ -1,6 +1,6 @@
 // Offline-Cache. Nach Änderungen an der App die Versionsnummer erhöhen.
-const C = 'scheiss-paris-v6';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-180.png',
+const C = 'scheiss-paris-v7';
+const FILES = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon-32.png'];
 
 self.addEventListener('install', e => {

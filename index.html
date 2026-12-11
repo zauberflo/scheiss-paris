@@ -59,10 +59,11 @@ h3{font-size:15px;margin:0 0 8px}
 .ghost{background:none;color:var(--mute);text-decoration:underline;padding:0 6px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .btns>*{flex:1 1 auto}
+#sync{font-size:12px;text-align:right;line-height:1.25;max-width:40%}#sync i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#9fb3a7}#sync i.on{background:#5fe08f}
 #toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d1a14;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.on{opacity:1}
 </style>
-<header><img src="icon-192.png" alt=""><h1>Scheiss <span>Paris!</span></h1></header>
+<header><img src="icon-192.png" alt=""><h1>Scheiss <span>Paris!</span></h1><div id="sync"></div></header>
 <main>
 <section id="v-spiel"></section>
 <section id="v-partien" hidden></section>
@@ -149,14 +150,21 @@ details p{font-size:14px;margin:6px 0}
 </nav>
 <div id="toast"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
+<script src="config.js"></script>
 <script>
 {
-const LS='scheissparis.v1',MINR=15,K=32,BASE=1000;
+const LOCAL='scheissparis.v1',MINR=15,K=32,BASE=1000,CFG=window.FIREBASE_CONFIG||null;
+const FBV='10.12.2',FB='https://www.gstatic.com/firebasejs/'+FBV+'/';
+let tisch=null;try{tisch=CFG&&localStorage.getItem('sp.tisch')||null}catch(e){}
+const LS=tisch?'scheissparis.t.'+tisch:LOCAL;
+let fb=null,live=false;
 let S={players:{},games:{}},tab='spiel',sel=[],order=[],edit=false,confirmDel=null,sortK='elo',open=null,filt='all';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 try{const l=JSON.parse(localStorage.getItem(LS)||'null');if(l&&l.players&&l.games)S=l}catch(e){}
+const enc=o=>JSON.parse(JSON.stringify(o.rounds?{...o,rounds:o.rounds.map(r=>r.join(','))}:o));
+const dec=o=>o.rounds?{...o,rounds:o.rounds.map(r=>typeof r==='string'?r.split(','):r)}:o;
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('Speichern fehlgeschlagen!')}};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
@@ -194,8 +202,29 @@ function hero(){const cs=['e','h','l','s'].map((k,i)=>{const a=-27+i*18;return '
 const sack='<svg class="sk" viewBox="0 0 20 22"><path d="M7 1h6l-2 4H9z"/><path d="M8.2 6C2 9 1 15.5 3 19c1 2 3 2.5 7 2.5s6-.5 7-2.5c2-3.5 1-10-5.2-13z"/></svg>';
 const sacks=n=>sack.repeat(Math.min(n,12))+(n>12?' <b>×'+n+'</b>':'');
 const active=()=>Object.values(S.games).filter(g=>!g.done).sort((a,b)=>b.created-a.created)[0];
-function putPlayer(p){S.players[p.id]=p;save();render()}
-function putGame(g){S.games[g.id]=g;save();render()}
+function remote(c,o){if(fb)fb.F.setDoc(fb.F.doc(fb.db,fb.base+'/'+c+'/'+o.id),enc(o)).catch(()=>toast('Sync-Fehler – wird später nachgeholt'))}
+function remoteDel(c,id){if(fb)fb.F.deleteDoc(fb.F.doc(fb.db,fb.base+'/'+c+'/'+id)).catch(()=>{})}
+function putPlayer(p){S.players[p.id]=p;save();render();remote('players',p)}
+function putGame(g){S.games[g.id]=g;save();render();remote('games',g)}
+function syncUI(){$('sync').innerHTML=tisch?'<i class="'+(live?'on':'')+'"></i>'+esc(tisch)+'<br><span style="opacity:.75">'+(live?'live':fb?'offline – wird nachgeholt':'verbinde …')+'</span>':''}
+async function connect(){
+  if(!CFG||!tisch)return;syncUI();
+  try{
+    const [A,F]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-firestore.js')]);
+    const app=A.initializeApp(CFG);let db;
+    try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache()})}catch(e){db=F.getFirestore(app)}
+    fb={F,db,base:'tische/'+tisch};
+    for(const c of ['players','games'])F.onSnapshot(F.collection(db,fb.base+'/'+c),{includeMetadataChanges:true},s=>{
+      const o={};s.docs.forEach(d=>o[d.id]=dec(d.data()));
+      if(!s.metadata.fromCache||s.docs.length)S[c]=o;
+      live=!s.metadata.fromCache;save();syncUI();render()},
+      e=>{live=false;syncUI();toast(e.code==='permission-denied'?'Kein Zugriff – Firestore-Regeln prüfen':'Sync-Fehler: '+e.code)});
+  }catch(e){syncUI();toast('Online-Sync nicht erreichbar')}
+}
+function localData(){try{return JSON.parse(localStorage.getItem(LOCAL)||'null')}catch(e){return null}}
+function mergeIn(d){Object.assign(S.players,d.players);for(const id in d.players)remote('players',d.players[id]);
+  for(const id in d.games){const a=S.games[id],b=d.games[id];if(!a||(b.rounds||[]).length>=(a.rounds||[]).length){S.games[id]=b;remote('games',b)}}
+  save();render()}
 
 function vSpiel(){
   const g=active();
@@ -231,8 +260,13 @@ function gameCard(g){
 }
 function vPartien(){const gs=gamesSorted().reverse();
   return '<h2>Partien</h2>'+(gs.length?gs.map(gameCard).join(''):'<div class="card empty muted">Noch keine Partien gespielt.</div>')+
-  '<div class="card"><h3>Daten sichern</h3><div class="muted" style="font-size:14px">Alles wird nur auf diesem Handy gespeichert. Sichere ab und zu eine Datei, oder übertrage so die Daten auf ein anderes Gerät.</div><div class="btns"><button class="sec" id="exp">Exportieren</button><button class="sec" id="impb">Importieren</button></div></div>'}
+  vTisch()+'<div class="card"><h3>Daten sichern</h3><div class="muted" style="font-size:14px">Sicherung als Datei – zum Aufheben oder um Daten von einem anderen Gerät zu übernehmen.</div><div class="btns"><button class="sec" id="exp">Exportieren</button><button class="sec" id="impb">Importieren</button></div></div>'}
 
+function vTisch(){
+  if(!CFG)return '<div class="card"><h3>Gemeinsamer Tisch</h3><div class="muted" style="font-size:14px">Online-Sync ist noch nicht eingerichtet. Dafür in config.js die Firebase-Daten eintragen (siehe README). Bis dahin wird nur auf diesem Handy gespeichert.</div></div>';
+  if(!tisch)return '<div class="card"><h3>Gemeinsamer Tisch</h3><div class="muted" style="font-size:14px">Alle mit demselben Tischcode sehen dieselben Partien live und können eintragen. Der Code ist wie ein Passwort – nur an Mitspieler weitergeben.</div><form class="row" id="tf"><input id="tc" placeholder="Tischcode, z. B. jass-wolfurt-7" autocapitalize="none" autocomplete="off" maxlength="40"><button class="pri">Verbinden</button></form></div>';
+  const L=localData(),n=L?Object.keys(L.games||{}).length:0;
+  return '<div class="card"><h3>Gemeinsamer Tisch: '+esc(tisch)+'</h3><div class="muted" style="font-size:14px">'+(live?'Verbunden – alle Handys mit diesem Code sehen denselben Stand.':'Gerade offline. Einträge werden gespeichert und hochgeladen, sobald wieder Netz da ist.')+'</div><div class="btns">'+(n?'<button class="sec" id="up">'+n+' Partien von diesem Handy übernehmen</button>':'')+'<button class="sec" id="leave">Tisch verlassen</button></div></div>'}
 /* Bestenliste: Elo über Paarvergleiche jeder Runde */
 const keyOf=ids=>[...ids].sort().join('|');
 function compute(){
@@ -299,23 +333,27 @@ function render(){
 }
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;confirmDel=null;render();scrollTo(0,0)}});
 document.addEventListener('change',e=>{if(e.target.id==='filt'){filt=e.target.value;render()}});
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id!=='addf')return;const v=$('newn').value.trim();if(!v)return;
+document.addEventListener('submit',e=>{e.preventDefault();
+  if(e.target.id==='tf'){const c=$('tc').value.trim().toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'');
+    if(c.length<6){toast('Mindestens 6 Zeichen (a–z, 0–9, -)');return}try{localStorage.setItem('sp.tisch',c)}catch(_){}location.reload();return}
+  if(e.target.id!=='addf')return;const v=$('newn').value.trim();if(!v)return;
   const ex=Object.values(S.players).find(p=>p.name.toLowerCase()===v.toLowerCase());$('newn').value='';
   if(ex){if(!sel.includes(ex.id))sel.push(ex.id);putPlayer({...ex,hidden:false});return}
   const p={id:uid(),name:v,used:0};sel.push(p.id);putPlayer(p)});
 $('imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const d=JSON.parse(await f.text());if(!d.players||!d.games)throw 0;
-    Object.assign(S.players,d.players);for(const id in d.games){const a=S.games[id],b=d.games[id];if(!a||(b.rounds||[]).length>=(a.rounds||[]).length)S.games[id]=b}
-    save();render();toast('Importiert: '+Object.keys(d.games).length+' Partien')}catch(_){toast('Datei nicht lesbar')}});
+    mergeIn(d);toast('Importiert: '+Object.keys(d.games).length+' Partien')}catch(_){toast('Datei nicht lesbar')}});
 document.addEventListener('click',e=>{const t=e.target;let b;
   if(b=t.closest('[data-h]')){e.stopPropagation();const p=S.players[b.dataset.h];sel=sel.filter(x=>x!==p.id);putPlayer({...p,hidden:true});return}
   if(b=t.closest('[data-p]')){const id=b.dataset.p,i=sel.indexOf(id);i>=0?sel.splice(i,1):sel.push(id);render();return}
   if(t.id==='edt'){edit=!edit;render();return}
-  if(t.id==='go'){const names={};sel.forEach(id=>{names[id]=S.players[id].name;S.players[id]={...S.players[id],used:Date.now()}});
+  if(t.id==='go'){const names={};sel.forEach(id=>{names[id]=S.players[id].name;S.players[id]={...S.players[id],used:Date.now()};remote('players',S.players[id])});
     putGame({id:uid(),created:Date.now(),players:[...sel],names,rounds:[],done:false});sel=[];order=[];return}
   if(t.id==='exp'){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');
     a.href=URL.createObjectURL(blob);a.download='scheiss-paris-'+new Date().toLocaleDateString('sv')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return}
   if(t.id==='impb'){$('imp').click();return}
+  if(t.id==='up'){const d=localData();if(d){mergeIn(d);toast('Partien übernommen')}return}
+  if(t.id==='leave'){try{localStorage.removeItem('sp.tisch')}catch(_){}location.reload();return}
   const g=active();
   if(b=t.closest('[data-o]')){if(!g)return;const id=b.dataset.o,i=order.indexOf(id);if(i>=0)order=order.slice(0,i);else if(order.length<g.players.length-1)order.push(id);render();return}
   if(t.id==='back'){order.pop();render();return}
@@ -324,11 +362,11 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(t.id==='end'&&g){order=[];putGame({...g,done:true,ended:Date.now()});return}
   if(b=t.closest('[data-dr]')){const k=b.dataset.dr;if(confirmDel===k){const[gid,ri]=k.split(':'),gg=S.games[gid];confirmDel=null;putGame({...gg,rounds:gg.rounds.filter((_,i)=>i!==+ri)});toast('Runde gelöscht – Bestenliste aktualisiert')}else{confirmDel=k;render()}return}
   if(b=t.closest('[data-op]')){open=b.dataset.op||null;confirmDel=null;render();return}
-  if(b=t.closest('[data-del]')){const id=b.dataset.del;if(confirmDel===id){confirmDel=null;open=null;delete S.games[id];save();render();toast('Partie gelöscht – Bestenliste aktualisiert')}else{confirmDel=id;render()}return}
-  if(b=t.closest('[data-re]')){const a=active();if(a)S.games[a.id]={...a,done:true};putGame({...S.games[b.dataset.re],done:false});tab='spiel';render();return}
+  if(b=t.closest('[data-del]')){const id=b.dataset.del;if(confirmDel===id){confirmDel=null;open=null;delete S.games[id];save();render();remoteDel('games',id);toast('Partie gelöscht – Bestenliste aktualisiert')}else{confirmDel=id;render()}return}
+  if(b=t.closest('[data-re]')){const a=active();if(a&&a.id!==b.dataset.re)putGame({...a,done:true});putGame({...S.games[b.dataset.re],done:false});tab='spiel';render();return}
   if(b=t.closest('th[data-k]')){sortK=b.dataset.k;render()}
 });
-render();
+render();syncUI();connect();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
