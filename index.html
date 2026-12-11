@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Scheiss Paris!">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Old+Standard+TT:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: rau, gemütlich, Wirtshaustisch – Spaß, aber klar lesbar
    IDEA: die Kreidetafel/Strichliste neben dem Jassteppich
@@ -86,6 +86,26 @@ svg.sk{width:18px;height:20px;fill:#e2b277}
 .pick button.last{background:var(--red);color:#fff;border-color:var(--red)}
 .pick i{font-style:normal;display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:#ffffff30;font-weight:700;font-size:13px}
 .pick button:not(.done):not(.last) i{background:var(--line)}
+.hero{display:block;width:100%;max-width:420px;height:auto;margin:-4px auto 6px}
+.pick{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+.pick button.jc{position:relative;aspect-ratio:5/7;min-height:0;padding:0;border-radius:12px;background:#fff;color:#1d1a14;border:1.5px solid #d6cdb6;box-shadow:0 3px 8px #0002;display:block;text-align:center;overflow:hidden;transition:transform .15s}
+.pick button.jc::before{content:"";position:absolute;inset:5px;border:1px solid #1d1a14;opacity:.45;border-radius:7px}
+
+.jc .cb{position:absolute;left:50%;width:36%;transform:translateX(-50%)}.jc .cb.t1{top:15%}.jc .cb.t2{top:40%}.jc .gr{position:absolute;left:5px;right:5px;bottom:5px;height:16px;border-radius:0 0 6px 6px;background:linear-gradient(#8fcf3a 0 55%,#e2c13a 55%)}
+.jc .cn{position:absolute;left:6px;right:6px;bottom:23px;font-weight:700;font-size:14px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jc .pl1{position:absolute;left:0;right:0;top:4px;font:700 17px/1 "Old Standard TT",Georgia,serif;color:#1d1a14;letter-spacing:1px}
+.pick button.jc.done{transform:translateY(-4px) rotate(-2deg);border-color:var(--felt);box-shadow:0 0 0 3px var(--felt),0 6px 12px #0003}
+.pick button.jc.last{transform:rotate(2deg);box-shadow:0 0 0 3px var(--red),0 6px 12px #0003}
+.jc .oa{position:absolute;left:0;right:0;top:63%;font-size:10px;font-weight:700;color:var(--red);display:none}
+.pick button.jc.last .oa{display:block}
+.pick button.jc:not(.done):not(.last) .pl1{display:none}
+.sb{display:inline-block;width:22px;height:22px;vertical-align:-5px;margin-right:6px;background:#f6f0df;border-radius:50%;padding:2px}
+.board{background-image:radial-gradient(#ffffff0a 1px,transparent 1.5px),radial-gradient(circle at 50% 30%,#17704b,#0f4d34 70%);background-size:5px 5px,100% 100%}
+.rl{list-style:none;margin:10px 0 0;padding:0;font-size:14px}
+.rl li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.rl li span{flex:1}
+.rl button{min-height:36px;padding:0 10px;background:none;color:var(--mute);font-size:13px}
+.rl button.cf{background:var(--red);color:#fff}
 .prev{margin-top:12px;font-size:14px}
 .prev div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}
 .rules{font-size:14px}
@@ -160,6 +180,17 @@ function tally(n){let h='';const full=Math.floor(n/5),rest=n%5;
   for(let i=0;i<full;i++)h+='<svg class="ty" viewBox="0 0 24 20"><path d="M4 3v14M9 3v14M14 3v14M19 3v14M1 15L23 5"/></svg>';
   if(rest)h+='<svg class="ty" viewBox="0 0 24 20" style="width:'+(rest*5+4)+'px"><path d="'+Array.from({length:rest},(_,i)=>'M'+(4+i*5)+' 3v14').join('')+'"/></svg>';
   return h}
+const SUIT={
+ e:['Eichel','#b8860b','<path d="M20 1.5v4" stroke="#1f6b26" stroke-width="2" stroke-linecap="round"/><ellipse cx="20" cy="17" rx="12.5" ry="12" fill="#f5d21c" stroke="#5a1a0e" stroke-width="1"/><path d="M20 5A12.5 12 0 0 1 20 29Z" fill="#d8261c"/><path d="M16 9c-2 2-3 5-3 8" stroke="#fff6b0" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M6.5 21C6 34 34 34 33.5 21Q20 27 6.5 21Z" fill="#2f9a38" stroke="#14501a" stroke-width="1"/><path d="M11 24l3 5M15 25l3 6M20 26v6M25 25l-3 6M29 24l-3 5" stroke="#14501a" stroke-width="1"/><path d="M20 32v6" stroke="#1f6b26" stroke-width="2.2" stroke-linecap="round"/>'],
+ s:['Schelle','#c99a00','<path d="M17 6a3 3 0 1 1 6 0" stroke="#2a1a04" stroke-width="2" fill="none"/><circle cx="20" cy="22" r="13" fill="#f5d21c" stroke="#5a3a04" stroke-width="1"/><path d="M8.6 15.5A13 13 0 0 1 31.4 15.5Q20 12 8.6 15.5Z" fill="#2f9a38"/><path d="M7.3 19.5Q20 24.5 32.7 19.5L32.9 24.5Q20 29.5 7.1 24.5Z" fill="#d8261c"/><path d="M11 23.5l2-1.5M16 24.8l2-1.6M22 24.8l2-1.6M27 23.5l2-1.5" stroke="#1d1a14" stroke-width="1.6" stroke-linecap="round"/><path d="M9.3 29.5Q20 35 30.7 29.5A13 13 0 0 1 9.3 29.5Z" fill="#2f9a38"/><path d="M20 29.5v5" stroke="#1d1a14" stroke-width="2" stroke-linecap="round"/><circle cx="14.5" cy="12.5" r="2.2" fill="#fff" opacity=".55"/>'],
+ h:['Herz','#d8261c','<path fill="#e8282c" d="M20 35C5.5 25 3.5 15.5 8.5 10.5 12.5 6.5 18 8.5 20 13 22 8.5 27.5 6.5 31.5 10.5 36.5 15.5 34.5 25 20 35Z"/><path fill="#a3141a" d="M20 13C22 8.5 27.5 6.5 31.5 10.5 36.5 15.5 34.5 25 20 35Z"/>'],
+ l:['Laub','#2e8f2f','<path d="M20 28v10" stroke="#2a6e22" stroke-width="2.4" stroke-linecap="round"/><path fill="#6cc94a" d="M20 3C26 10 35 14 34 23 33 30 26 32 20 29 14 32 7 30 6 23 5 14 14 10 20 3Z"/><path fill="#2e8f2f" d="M20 3C26 10 35 14 34 23 33 30 26 32 20 29Z"/><path fill="none" stroke="#14501a" stroke-width="1.2" d="M20 3C26 10 35 14 34 23 33 30 26 32 20 29 14 32 7 30 6 23 5 14 14 10 20 3Z"/><path d="M20 7v22" stroke="#14501a" stroke-width="1.3"/>']};
+const ROM=['I','II','III','IV','V','VI','VII','VIII','IX'];
+const PIG='<g transform="translate(168 196) scale(.85)"><ellipse cx="34" cy="20" rx="24" ry="13" fill="#f2b8b0" stroke="#9a5a52" stroke-width="1.2"/><circle cx="60" cy="15" r="9" fill="#f2b8b0" stroke="#9a5a52" stroke-width="1.2"/><ellipse cx="68" cy="17" rx="3.5" ry="4" fill="#e89a90" stroke="#9a5a52"/><path d="M56 7l3-6 4 7" fill="#e89a90" stroke="#9a5a52"/><circle cx="61" cy="13" r="1.2" fill="#1d1a14"/><path d="M18 30v8M26 31v8M42 31v8M50 30v8" stroke="#9a5a52" stroke-width="3" stroke-linecap="round"/><path d="M10 17c-5-2-5 4-1 3" stroke="#9a5a52" stroke-width="1.5" fill="none"/></g>';
+const SK=['e','s','h','l'];const ground=(x,y,w)=>'<path d="M'+x+' '+(y+10)+'q'+w/4+' -12 '+w/2+' -4t'+w/2+' -2v14h-'+w+'z" fill="#8fcf3a"/><path d="M'+x+' '+(y+16)+'h'+w+'v6h-'+w+'z" fill="#e2c13a"/>';
+const suit=(k,c='')=>'<svg class="'+c+'" viewBox="0 0 40 40" aria-hidden="true">'+SUIT[k][2]+'</svg>';
+function hero(){const cs=['e','h','l','s'].map((k,i)=>{const a=-27+i*18;return '<g transform="rotate('+a+' 210 330)"><rect x="150" y="70" width="120" height="186" rx="9" fill="#fff" stroke="#cfc6b0" stroke-width="2"/><rect x="156" y="76" width="108" height="174" rx="5" fill="none" stroke="#1d1a14" stroke-width="1.3"/><g transform="translate(180 80) scale(1.5)">'+SUIT[k][2]+'</g><g transform="translate(180 140) scale(1.5)">'+SUIT[k][2]+'</g>'+ground(157,222,106)+(k==='s'?PIG:'')+'</g>'}).join('');
+ return '<svg class="hero" viewBox="20 22 380 262" role="img" aria-label="Die vier Daus der Vorarlberger Jasskarten: Eichel, Schelle, Herz und Laub"><defs><filter id="hs"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-opacity=".25"/></filter></defs><g filter="url(#hs)">'+cs+'</g></svg>'}
 const sack='<svg class="sk" viewBox="0 0 20 22"><path d="M7 1h6l-2 4H9z"/><path d="M8.2 6C2 9 1 15.5 3 19c1 2 3 2.5 7 2.5s6-.5 7-2.5c2-3.5 1-10-5.2-13z"/></svg>';
 const sacks=n=>sack.repeat(Math.min(n,12))+(n>12?' <b>×'+n+'</b>':'');
 const active=()=>Object.values(S.games).filter(g=>!g.done).sort((a,b)=>b.created-a.created)[0];
@@ -170,7 +201,7 @@ function vSpiel(){
   const g=active();
   if(!g){
     const ps=Object.values(S.players).filter(p=>!p.hidden).sort((a,b)=>(b.used||0)-(a.used||0)||a.name.localeCompare(b.name));
-    return '<h2>Neue Partie</h2><div class="card"><div class="muted" style="font-size:14px;margin-bottom:10px">Spieler in Sitzreihenfolge antippen (2–9).</div><div class="chips">'+
+    return hero()+'<h2>Neue Partie</h2><div class="card"><div class="muted" style="font-size:14px;margin-bottom:10px">Spieler in Sitzreihenfolge antippen (2–9).</div><div class="chips">'+
       (ps.length?ps.map(p=>{const i=sel.indexOf(p.id);return '<button class="chip'+(i>=0?' on':'')+'" data-p="'+p.id+'">'+(i>=0?'<b>'+(i+1)+'</b>':'')+esc(p.name)+(edit?'<span class="x" data-h="'+p.id+'">✕</span>':'')+'</button>'}).join(''):'<span class="muted">Noch keine Spieler – unten hinzufügen.</span>')+
       '</div><form class="row" id="addf"><input id="newn" placeholder="Neuer Spieler" maxlength="24" autocomplete="off" enterkeyhint="done"><button class="sec">Dazu</button></form>'+
       (ps.length?'<button class="ghost" id="edt" style="margin-top:6px">'+(edit?'Fertig':'Spieler aus der Liste entfernen')+'</button>':'')+
@@ -181,11 +212,11 @@ function vSpiel(){
   const n=g.players.length,T=totals(g),last=(g.rounds||[]).at(-1),lastK={};
   if(last)last.forEach((id,i)=>lastK[id]=award(n,i+1));
   let h='<div class="board"><div class="hd"><span>Runde '+((g.rounds||[]).length+1)+'</span><span>'+n+' Spieler</span></div>'+
-    g.players.map(id=>{const x=T[id],a=lastK[id];return '<div class="pl"><div class="n">'+esc(nm(g,id))+(a?'<span class="tag t-'+a.k+'">'+a.l+'</span>':'')+'</div><div class="sum">'+x.t+' Str. · '+x.s+' Säcke</div><div class="marks">'+tally(x.t)+sacks(x.s)+'</div></div>'}).join('')+'</div>';
+    g.players.map((id,si)=>{const x=T[id],a=lastK[id];return '<div class="pl"><div class="n">'+suit(SK[si%4],'sb')+esc(nm(g,id))+(a?'<span class="tag t-'+a.k+'">'+a.l+'</span>':'')+'</div><div class="sum">'+x.t+' Str. · '+x.s+' Säcke</div><div class="marks">'+tally(x.t)+sacks(x.s)+'</div></div>'}).join('')+'</div>';
   const rest=g.players.filter(id=>!order.includes(id));
   const full=rest.length===1?[...order,rest[0]]:null;
   h+='<div class="card"><b>Wer ist raus?</b> <span class="muted" style="font-size:14px">In der Reihenfolge antippen, in der die Karten weg sind.</span><div class="pick" style="margin-top:10px">'+
-    g.players.map(id=>{const i=full?full.indexOf(id):order.indexOf(id),isL=full&&i===n-1;return '<button data-o="'+id+'" class="'+(isL?'last':i>=0?'done':'')+'"><i>'+(i>=0?i+1:'·')+'</i>'+esc(nm(g,id))+'</button>'}).join('')+'</div>';
+    g.players.map((id,si)=>{const i=full?full.indexOf(id):order.indexOf(id),isL=full&&i===n-1,k=SK[si%4];return '<button data-o="'+id+'" class="jc '+(isL?'last':i>=0?'done':'')+'" style="--sc:'+SUIT[k][1]+'" aria-label="'+esc(nm(g,id))+(i>=0?', Platz '+(i+1):'')+'">'+'<span class="pl1">'+(i>=0?ROM[i]:'')+'</span>'+suit(k,'cb t1')+suit(k,'cb t2')+'<span class="gr"></span><span class="oa">Oberarschloch</span><span class="cn">'+esc(nm(g,id))+'</span></button>'}).join('')+'</div>';
   if(full)h+='<div class="prev">'+full.map((id,i)=>{const a=award(n,i+1);return '<div><span>'+(i+1)+'. '+esc(nm(g,id))+'</span><span>'+a.l+(a.t?' · '+a.t+' Str.':'')+(a.s?' · '+a.s+(a.s>1?' Säcke':' Sack'):'')+'</span></div>'}).join('')+'</div>';
   h+='<div class="btns">'+(order.length?'<button class="sec" id="back">Zurück</button>':'')+'<button class="pri" id="save"'+(full?'':' disabled')+'>Runde speichern</button></div></div>';
   h+='<div class="btns">'+((g.rounds||[]).length?'<button class="sec" id="undo">Letzte Runde löschen</button>':'')+'<button class="sec" id="end">Partie beenden</button></div>';
@@ -195,8 +226,8 @@ function gameCard(g){
   const T=totals(g),d=new Date(g.created),ids=[...g.players].sort((a,b)=>T[a].s-T[b].s||T[b].t-T[a].t),oa=ids.at(-1);
   return '<div class="card gm"><div class="top"><b>'+d.toLocaleDateString('de-AT',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+'</b><span class="muted" style="font-size:14px">'+(g.rounds||[]).length+' Runden'+(g.done?'':' · läuft')+'</span></div>'+
    (open===g.id?'<table><tr><th>Spieler</th><th>Striche</th><th>Säcke</th><th>Oberarsch.</th></tr>'+ids.map(id=>'<tr><td>'+esc(nm(g,id))+'</td><td>'+T[id].t+'</td><td>'+T[id].s+'</td><td>'+T[id].oa+'</td></tr>').join('')+'</table>'+
-     '<div class="btns">'+(g.done?'<button class="sec" data-re="'+g.id+'">Fortsetzen</button>':'')+'<button class="sec" data-del="'+g.id+'" style="'+(confirmDel===g.id?'background:var(--red);color:#fff':'')+'">'+(confirmDel===g.id?'Wirklich löschen?':'Löschen')+'</button></div>'
-   :'<div class="muted" style="font-size:14px;margin-top:4px">'+g.players.map(id=>esc(nm(g,id))).join(', ')+'</div>'+((g.rounds||[]).length?'<div style="font-size:14px;margin-top:4px">Meiste Säcke: <b>'+esc(nm(g,oa))+'</b> ('+T[oa].s+')</div>':'')+'<button class="ghost" data-op="'+g.id+'" style="margin-top:4px;padding:0">Details</button>')+'</div>';
+     ((g.rounds||[]).length?'<ol class="rl">'+g.rounds.map((r,ri)=>{const k=g.id+':'+ri;return '<li><b>'+(ri+1)+'.</b><span>'+r.map(id=>esc(nm(g,id))).join(' › ')+'</span><button data-dr="'+k+'" class="'+(confirmDel===k?'cf':'')+'" aria-label="Runde '+(ri+1)+' löschen">'+(confirmDel===k?'Löschen?':'✕')+'</button></li>'}).join('')+'</ol>':'')+'<div class="btns">'+(g.done?'<button class="sec" data-re="'+g.id+'">Fortsetzen</button>':'')+'<button class="sec" data-del="'+g.id+'" style="'+(confirmDel===g.id?'background:var(--red);color:#fff':'')+'">'+(confirmDel===g.id?'Wirklich löschen?':'Partie löschen')+'</button></div><button class="ghost" data-op="" style="margin-top:6px;padding:0">Schließen</button>'
+   :'<div class="muted" style="font-size:14px;margin-top:4px">'+g.players.map(id=>esc(nm(g,id))).join(', ')+'</div>'+((g.rounds||[]).length?'<div style="font-size:14px;margin-top:4px">Meiste Säcke: <b>'+esc(nm(g,oa))+'</b> ('+T[oa].s+')</div>':'')+'<button class="ghost" data-op="'+g.id+'" style="margin-top:4px;padding:0">Details, Runden & Löschen</button>')+'</div>';
 }
 function vPartien(){const gs=gamesSorted().reverse();
   return '<h2>Partien</h2>'+(gs.length?gs.map(gameCard).join(''):'<div class="card empty muted">Noch keine Partien gespielt.</div>')+
@@ -291,8 +322,9 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(t.id==='save'&&g){const r=[...order,...g.players.filter(id=>!order.includes(id))];order=[];putGame({...g,rounds:[...(g.rounds||[]),r]});toast('Runde '+(g.rounds.length+1)+' gespeichert');scrollTo({top:0,behavior:'smooth'});return}
   if(t.id==='undo'&&g){putGame({...g,rounds:(g.rounds||[]).slice(0,-1)});toast('Letzte Runde gelöscht');return}
   if(t.id==='end'&&g){order=[];putGame({...g,done:true,ended:Date.now()});return}
-  if(b=t.closest('[data-op]')){open=b.dataset.op;confirmDel=null;render();return}
-  if(b=t.closest('[data-del]')){const id=b.dataset.del;if(confirmDel===id){confirmDel=null;delete S.games[id];save();render()}else{confirmDel=id;render()}return}
+  if(b=t.closest('[data-dr]')){const k=b.dataset.dr;if(confirmDel===k){const[gid,ri]=k.split(':'),gg=S.games[gid];confirmDel=null;putGame({...gg,rounds:gg.rounds.filter((_,i)=>i!==+ri)});toast('Runde gelöscht – Bestenliste aktualisiert')}else{confirmDel=k;render()}return}
+  if(b=t.closest('[data-op]')){open=b.dataset.op||null;confirmDel=null;render();return}
+  if(b=t.closest('[data-del]')){const id=b.dataset.del;if(confirmDel===id){confirmDel=null;open=null;delete S.games[id];save();render();toast('Partie gelöscht – Bestenliste aktualisiert')}else{confirmDel=id;render()}return}
   if(b=t.closest('[data-re]')){const a=active();if(a)S.games[a.id]={...a,done:true};putGame({...S.games[b.dataset.re],done:false});tab='spiel';render();return}
   if(b=t.closest('th[data-k]')){sortK=b.dataset.k;render()}
 });

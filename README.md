@@ -22,5 +22,5 @@ lässt sich eine Sicherung als Datei speichern und auf einem anderen Gerät wied
 
 ## Updates
 
-Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v2'` hochzählen,
+Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v5'` hochzählen,
 damit die Handys die neue Version laden.
