@@ -6,7 +6,7 @@ Läuft im Handy-Browser und lässt sich auf den Home-Bildschirm legen. Funktioni
 ## Auf GitHub Pages veröffentlichen
 
 1. Auf github.com ein neues Repository anlegen, z. B. `scheiss-paris` (Public).
-2. „Add file → Upload files“, den **Inhalt** dieses Ordners hineinziehen (index.html, manifest.webmanifest, sw.js, Ordner icons) und committen.
+2. „Add file → Upload files“, **alle Dateien** dieses Ordners auswählen und hochladen, dann committen. Es gibt keine Unterordner.
 3. Settings → Pages → Source: „Deploy from a branch“, Branch `main`, Ordner `/ (root)` → Save.
 4. Nach ca. 1 Minute läuft die App unter `https://<dein-name>.github.io/scheiss-paris/`.
 
@@ -22,5 +22,5 @@ lässt sich eine Sicherung als Datei speichern und auf einem anderen Gerät wied
 
 ## Updates
 
-Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v5'` hochzählen,
+Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v6'` hochzählen,
 damit die Handys die neue Version laden.
