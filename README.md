@@ -35,5 +35,5 @@ Den Code also wie ein Passwort behandeln. Der Gratistarif (Spark) reicht für Sp
 
 ## Updates
 
-Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v10'` hochzählen,
+Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v12'` hochzählen,
 damit die Handys die neue Version laden.

@@ -25,7 +25,8 @@
 :root{color-scheme:light dark;--felt:#0f4d34;--bg:light-dark(#f3eee2,#0a241a);--card:light-dark(#fffdf7,#123526);--ink:light-dark(#1d1a14,#f1ecdf);--mute:light-dark(#6e6757,#9fb3a7);--line:light-dark(#e0d8c5,#1e4a37);--red:#c8302c;--gold:#d9a521;--sack:light-dark(#8a5a2b,#c99155)}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+html,body{height:100%;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;height:100vh;height:100dvh}
 button,input,select{font:inherit}
 button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -35,12 +36,12 @@ button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px
 </head>
 <body>
 <style>
-header{background:var(--felt);color:#f6f0df;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) 16px max(18px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:4}
+header{background:var(--felt);color:#f6f0df;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) 16px max(18px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px;flex:none;z-index:4}
 header img{width:34px;height:34px;border-radius:9px}
 header h1{font:400 26px/1.05 "Alfa Slab One",Georgia,serif;margin:0;flex:1;letter-spacing:.5px}
 header h1 span{color:var(--gold)}
-main{max-width:640px;margin:0 auto;padding:16px 14px calc(96px + env(safe-area-inset-bottom))}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px max(14px,calc((100% - 612px)/2)) 28px}
+nav{flex:none;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{background:none;color:var(--mute);border-radius:0;min-height:58px;font-size:14px}
 nav button.on{color:var(--red);box-shadow:inset 0 3px 0 var(--red)}
 h2{font:400 22px/1.1 "Alfa Slab One",Georgia,serif;margin:6px 0 12px}
@@ -160,7 +161,7 @@ let tisch=null;try{tisch=CFG&&localStorage.getItem('sp.tisch')||null}catch(e){}
 const LS=tisch?'scheissparis.t.'+tisch:LOCAL;
 let fb=null,live=false;
 let S={players:{},games:{}},tab='spiel',sel=[],order=[],edit=false,confirmDel=null,sortK='elo',open=null,filt='all';
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id),$m=()=>document.querySelector('main');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 try{const l=JSON.parse(localStorage.getItem(LS)||'null');if(l&&l.players&&l.games)S=l}catch(e){}
@@ -350,7 +351,7 @@ function render(){
   if(tab==='stat')$('v-stat').innerHTML=vStat();
   const n2=$('newn');if(n2){n2.value=v;if(foc)n2.focus()}
 }
-document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;confirmDel=null;render();scrollTo(0,0)}});
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;confirmDel=null;render();$m().scrollTo(0,0)}});
 document.addEventListener('change',e=>{if(e.target.id==='filt'){filt=e.target.value;render()}});
 document.addEventListener('submit',e=>{e.preventDefault();
   if(e.target.id==='tf'){const c=$('tc').value.trim().toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'');
@@ -380,7 +381,7 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(b=t.closest('[data-o]')){if(!g)return;const id=b.dataset.o,i=order.indexOf(id);if(i>=0)order=order.slice(0,i);else if(order.length<g.players.length-1)order.push(id);render();return}
   if(t.id==='back'){order.pop();render();return}
   if(t.id==='save'&&g){const r=[...order,...g.players.filter(id=>!order.includes(id))];order=[];const ng={...g,limit:g.limit||LIMIT,rounds:[...(g.rounds||[]),r]},f=finish(ng);
-    if(f){ng.done=true;ng.ended=Date.now();ng.fin=f;dismissed=null}putGame(ng);toast(f?'Partie vorbei!':'Runde '+ng.rounds.length+' gespeichert');scrollTo({top:0,behavior:'smooth'});return}
+    if(f){ng.done=true;ng.ended=Date.now();ng.fin=f;dismissed=null}putGame(ng);toast(f?'Partie vorbei!':'Runde '+ng.rounds.length+' gespeichert');$m().scrollTo({top:0,behavior:'smooth'});return}
   if(t.id==='undo'&&g){putGame({...g,rounds:(g.rounds||[]).slice(0,-1)});toast('Letzte Runde gelöscht');return}
   if(t.id==='end'&&g){order=[];putGame({...g,done:true,ended:Date.now()});return}
   if(b=t.closest('[data-dr]')){const k=b.dataset.dr;if(confirmDel===k){const[gid,ri]=k.split(':'),gg=S.games[gid];confirmDel=null;putGame({...gg,rounds:gg.rounds.filter((_,i)=>i!==+ri)});toast('Runde gelöscht – Bestenliste aktualisiert')}else{confirmDel=k;render()}return}
