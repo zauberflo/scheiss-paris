@@ -187,13 +187,13 @@ const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('S
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
 
-/* Wertung: Erster 2 Striche, Zweiter 1 Strich (ab 4), Zweitletzter 1 Sack (ab 4), Letzter 2 Säcke, Rest gschlofa */
+/* Wertung: Erster 2 Striche, Zweiter 1 Strich (ab 4), Zweitletzter 1 Sack (ab 4), Letzter 2 Säcke, Rest gschloffa */
 function award(n,p){
   if(p===n)return{s:2,t:0,k:'oa',l:'Oberarschloch'};
   if(p===n-1&&n>=4)return{s:1,t:0,k:'a',l:'Arschloch'};
   if(p===1)return{s:0,t:2,k:'w',l:'Erster'};
   if(p===2&&n>=4)return{s:0,t:1,k:'z',l:'Zweiter'};
-  return{s:0,t:0,k:'g',l:'gschlofa'};
+  return{s:0,t:0,k:'g',l:'gschloffa'};
 }
 const LIMIT=10;
 function standing(g){const b={};g.players.forEach(id=>b[id]=0);(g.rounds||[]).forEach(r=>r.forEach((id,i)=>{const a=award(r.length,i+1);if(id in b)b[id]+=a.t-a.s}));return b}
@@ -291,7 +291,7 @@ function vSpiel(){
       (ps.length?'<button class="ghost" id="edt" style="margin-top:6px">'+(edit?'Fertig':'Spieler aus der Liste entfernen')+'</button>':'')+
       '<div class="btns"><button class="pri" id="go"'+(sel.length<2||sel.length>9?' disabled':'')+'>Partie starten'+(sel.length?' ('+sel.length+')':'')+'</button></div>'+
       (sel.length>9?'<div style="color:var(--red);font-size:14px;margin-top:6px">Maximal 9 Spieler.</div>':'')+'</div>'+
-      '<div class="card rules"><b>Wertung pro Runde</b><ul><li>Erster raus: 2 Striche</li><li>Zweiter raus: 1 Strich (ab 4 Spielern)</li><li>Zweitletzter = Arschloch: 1 Sack (ab 4 Spielern)</li><li>Letzter = Oberarschloch: 2 Säcke</li><li>Alle anderen sind gschlofa: nichts (bei 3 Spielern also der Zweite)</li></ul><b style="display:block;margin-top:8px">Ende der Partie</b><ul><li>Striche und Säcke heben sich auf: 1 Strich streicht 1 Sack</li><li>Wer zuerst '+LIMIT+' Säcke oder '+LIMIT+' Striche hat, beendet die Partie</li></ul></div>';
+      '<div class="card rules"><b>Wertung pro Runde</b><ul><li>Erster raus: 2 Striche</li><li>Zweiter raus: 1 Strich (ab 4 Spielern)</li><li>Zweitletzter = Arschloch: 1 Sack (ab 4 Spielern)</li><li>Letzter = Oberarschloch: 2 Säcke</li><li>Alle anderen sind gschloffa: nichts (bei 3 Spielern also der Zweite)</li></ul><b style="display:block;margin-top:8px">Ende der Partie</b><ul><li>Striche und Säcke heben sich auf: 1 Strich streicht 1 Sack</li><li>Wer zuerst '+LIMIT+' Säcke oder '+LIMIT+' Striche hat, beendet die Partie</li></ul></div>';
   }
   const n=g.players.length,B=standing(g),T=totals(g),L=g.limit||LIMIT,last=(g.rounds||[]).at(-1),lastK={};
   if(last)last.forEach((id,i)=>lastK[id]=award(n,i+1));

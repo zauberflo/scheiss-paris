@@ -1,5 +1,5 @@
 // Offline-Cache. Nach Änderungen an der App die Versionsnummer erhöhen.
-const C = 'scheiss-paris-v15';
+const C = 'scheiss-paris-v16';
 const FILES = ['./', 'index.html', 'config.js', 'qrcode.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon-32.png'];
 
