@@ -28,6 +28,53 @@ Hinweis: Die Werte in `config.js` dürfen öffentlich sein, das ist bei Firebase
 Geschützt wird über die Regeln: Nur wer den Tischcode kennt, sieht und ändert die Partien.
 Den Code also wie ein Passwort behandeln. Der Gratistarif (Spark) reicht für Spielrunden locker.
 
+## 3. Live-API für Anzeigen (Ulanzi / AWTRIX)
+
+Wie bei der Carrom-App wird der aktuelle Spielstand jedes Tisches als einfaches JSON bereitgestellt
+(Firebase **Realtime Database**, im selben Projekt):
+
+1. Firebase-Konsole → **Build → Realtime Database → Datenbank erstellen**, Standort **Belgien (europe-west1)**, „Im gesperrten Modus starten“.
+2. Reiter **Regeln**: Inhalt von `database.rules.json` einfügen → **Veröffentlichen**.
+3. Oben steht die Datenbank-URL, z. B. `https://scheiss-paris-default-rtdb.europe-west1.firebasedatabase.app`.
+   Sie ist in `config.js` als `databaseURL` schon eingetragen – nur anpassen, falls sie anders lautet.
+
+Endpunkt pro Tisch (in der App unter Partien → „Live-API für Anzeigen“, tippen zum Kopieren):
+
+    https://scheiss-paris-default-rtdb.europe-west1.firebasedatabase.app/live_api/<tischcode>.json
+
+Inhalt (Beispiel):
+
+    {
+      "tisch": "jass-wolfurt-7", "active": true, "finished": false, "round": 7, "limit": 10,
+      "players": [ { "name": "Anna", "stand": 2, "striche": 2, "saecke": 0, "letzte_runde": "Zweiter" }, … ],
+      "leader": { "name": "Anna", "stand": 2 }, "hinten": { "name": "Chris", "stand": -3 },
+      "last_round": { "erster": "Eva", "oberarschloch": "Fritz" },
+      "winner": null, "loser": null,
+      "text": "R7 Anna +2  Dora +1  Ben 0  Chris -3",
+      "awtrix": { "text": [ { "t": "R7 ", "c": "#FFD21C" }, { "t": "Anna ", "c": "#FFFFFF" }, { "t": "+2  ", "c": "#34C759" }, … ], "repeat": 1 },
+      "last_update": 1765440000000
+    }
+
+`stand`: positiv = Striche, negativ = Säcke (bereits gegeneinander aufgerechnet).
+`awtrix` ist fertig formatiert für die AWTRIX-3-Firmware (Ulanzi TC001) und kann direkt an
+`http://<ulanzi-ip>/api/custom?name=scheissparis` geschickt werden, z. B. mit Home Assistant:
+
+    rest:
+      - resource: https://…firebasedatabase.app/live_api/<tischcode>.json
+        scan_interval: 15
+        sensor:
+          - name: scheiss_paris
+            value_template: "{{ value_json.text }}"
+            json_attributes: [awtrix, active]
+    rest_command:
+      ulanzi_scheiss_paris:
+        url: http://<ulanzi-ip>/api/custom?name=scheissparis
+        method: POST
+        content_type: application/json
+        payload: "{{ state_attr('sensor.scheiss_paris','awtrix') | tojson }}"
+
+Lesen darf jeder, der den Tischcode kennt; eine Liste aller Tische lässt sich nicht abrufen.
+
 ## Auf den Home-Bildschirm
 
 - **iPhone (Safari):** Teilen-Symbol → „Zum Home-Bildschirm“.
@@ -35,5 +82,5 @@ Den Code also wie ein Passwort behandeln. Der Gratistarif (Spark) reicht für Sp
 
 ## Updates
 
-Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v13'` hochzählen,
+Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v15'` hochzählen,
 damit die Handys die neue Version laden.

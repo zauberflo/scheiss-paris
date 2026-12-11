@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "live_api": {
+      "$tisch": {
+        ".read": true,
+        ".write": "$tisch.length >= 6 && newData.child('tisch').val() === $tisch"
+      }
+    }
+  }
+}

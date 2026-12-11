@@ -61,6 +61,13 @@ h3{font-size:15px;margin:0 0 8px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .btns>*{flex:1 1 auto}
 #sync{cursor:pointer;font-size:12px;text-align:right;line-height:1.25;max-width:40%}#sync i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#9fb3a7}#sync i.on{background:#5fe08f}
+.abtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;padding:0 16px;font-weight:600;text-decoration:none}
+.wa{background:#1fa855;color:#fff}
+#qrm{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
+#qrm[hidden]{display:none}
+.qrbox{background:#fff;color:#1d1a14;border-radius:20px;padding:20px;width:min(360px,100%);text-align:center}
+.qrbox svg{width:100%;height:auto;display:block;image-rendering:pixelated}
+.qrbox .code{font:400 22px "Alfa Slab One",serif;margin:10px 0 2px;word-break:break-all}
 #toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d1a14;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.on{opacity:1}
 </style>
@@ -151,8 +158,10 @@ details p{font-size:14px;margin:6px 0}
 <button data-t="stat">Bestenliste</button>
 </nav>
 <div id="toast"></div>
+<div id="qrm" hidden><div class="qrbox" role="dialog" aria-label="Einladung zum Tisch"><div style="font-size:14px;color:#6e6757">Mit der Handykamera scannen</div><div id="qrs"></div><div class="code" id="qrc"></div><div style="font-size:13px;color:#6e6757">Tischcode</div><div class="btns"><button class="sec" id="qrx">Schließen</button></div></div></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
 <script src="config.js"></script>
+<script src="qrcode.js"></script>
 <script>
 {
 const LOCAL='scheissparis.v1',MINR=15,K=32,BASE=1000,CFG=window.FIREBASE_CONFIG||null;
@@ -163,6 +172,8 @@ const setRecent=a=>{try{localStorage.setItem('sp.tische',JSON.stringify(a.slice(
 function switchTo(c){try{if(c){localStorage.setItem('sp.tisch',c);setRecent([c,...recent().filter(x=>x!==c)])}else localStorage.removeItem('sp.tisch')}catch(e){}location.reload()}
 if(tisch&&!recent().includes(tisch))setRecent([tisch,...recent()]);
 let tEdit=false;
+{const m=location.hash.match(/^#tisch=([a-z0-9-]{6,40})$/);if(m){history.replaceState(null,'',location.pathname+location.search);
+  if(CFG&&m[1]!==tisch){try{sessionStorage.setItem('sp.joined',m[1])}catch(e){}switchTo(m[1])}}}
 const LS=tisch?'scheissparis.t.'+tisch:LOCAL;
 let fb=null,live=false;
 let S={players:{},games:{}},tab='spiel',sel=[],order=[],edit=false,confirmDel=null,sortK='elo',open=null,filt='all';
@@ -220,7 +231,29 @@ const active=()=>Object.values(S.games).filter(g=>!g.done).sort((a,b)=>b.created
 function remote(c,o){if(fb)fb.F.setDoc(fb.F.doc(fb.db,fb.base+'/'+c+'/'+o.id),enc(o)).catch(()=>toast('Sync-Fehler – wird später nachgeholt'))}
 function remoteDel(c,id){if(fb)fb.F.deleteDoc(fb.F.doc(fb.db,fb.base+'/'+c+'/'+id)).catch(()=>{})}
 function putPlayer(p){S.players[p.id]=p;save();render();remote('players',p)}
-function putGame(g){S.games[g.id]=g;save();render();remote('games',g)}
+function putGame(g){S.games[g.id]=g;save();render();remote('games',g);publishLive()}
+/* Live-API (z. B. Ulanzi/AWTRIX): Realtime Database live_api/<tisch>, lesbar als <databaseURL>/live_api/<tisch>.json */
+const apiUrl=()=>CFG&&CFG.databaseURL&&tisch?CFG.databaseURL.replace(/\/$/,'')+'/live_api/'+tisch+'.json':null;
+let rtdb=null,pubT=null,apiErr=false;
+function liveData(){
+  const gs=Object.values(S.games).sort((a,b)=>b.created-a.created),g=active()||gs[0];
+  if(!g)return{tisch,active:false,game_id:null,text:'Keine Partie',awtrix:{text:'Scheiss Paris! – keine Partie',color:'#FFD21C'}};
+  const B=standing(g),T=totals(g),n=g.players.length,rs=g.rounds||[],last=rs.at(-1),L=g.limit||LIMIT,lk={};
+  if(last)last.forEach((id,i)=>lk[id]=award(n,i+1).l);
+  const players=g.players.map(id=>({name:nm(g,id),stand:B[id],striche:Math.max(B[id],0),saecke:Math.max(-B[id],0),striche_gesamt:T[id].t,saecke_gesamt:T[id].s,letzte_runde:lk[id]||null}));
+  const rank=[...players].sort((a,b)=>b.stand-a.stand),fmt=v=>v>0?'+'+v:String(v);
+  const fin=g.fin||null,winner=fin?(fin.w.length?fin.w:[g.players.reduce((a,b)=>B[b]>B[a]?b:a)]).map(id=>nm(g,id)):null,loser=fin?(fin.l.length?fin.l:[g.players.reduce((a,b)=>B[b]<B[a]?b:a)]).map(id=>nm(g,id)):null;
+  const text=fin?'Vorbei! '+loser.join('/')+' Oberarschloch, '+winner.join('/')+' Sieger':'R'+(rs.length+1)+' '+rank.map(p=>p.name+' '+fmt(p.stand)).join('  ');
+  const frag=fin?[{t:'Vorbei! ',c:'#FFD21C'},{t:loser.join('/')+' ',c:'#FF3B30'},{t:'Oberarschloch  ',c:'#FFFFFF'},{t:winner.join('/')+' ',c:'#34C759'},{t:'Sieger',c:'#FFFFFF'}]
+    :[{t:'R'+(rs.length+1)+' ',c:'#FFD21C'}].concat(...rank.map(p=>[{t:p.name+' ',c:'#FFFFFF'},{t:fmt(p.stand)+'  ',c:p.stand>0?'#34C759':p.stand<0?'#FF3B30':'#AAAAAA'}]));
+  return{tisch,game_id:g.id,active:!g.done,finished:!!fin,round:rs.length+(g.done?0:1),rounds_played:rs.length,limit:L,
+    players,leader:{name:rank[0].name,stand:rank[0].stand},hinten:{name:rank.at(-1).name,stand:rank.at(-1).stand},
+    last_round:last?{erster:nm(g,last[0]),oberarschloch:nm(g,last.at(-1))}:null,winner,loser,text,awtrix:{text:frag,repeat:1}}
+}
+function publishLive(){if(!apiUrl()||!fb)return;clearTimeout(pubT);pubT=setTimeout(async()=>{
+  try{if(!rtdb){const D=await import(FB+'firebase-database.js');rtdb={D,db:D.getDatabase(fb.app,CFG.databaseURL)}}
+    await rtdb.D.set(rtdb.D.ref(rtdb.db,'live_api/'+tisch),{...JSON.parse(JSON.stringify(liveData())),last_update:rtdb.D.serverTimestamp()});apiErr=false}
+  catch(e){if(!apiErr){apiErr=true;console.warn('Live-API',e)}}},400)}
 function syncUI(){$('sync').innerHTML=tisch?'<i class="'+(live?'on':'')+'"></i>'+esc(tisch)+'<br><span style="opacity:.75">'+(live?'live':fb?'offline – wird nachgeholt':'verbinde …')+'</span>':''}
 async function connect(){
   if(!CFG||!tisch)return;syncUI();
@@ -228,7 +261,7 @@ async function connect(){
     const [A,F]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-firestore.js')]);
     const app=A.initializeApp(CFG);let db;
     try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache()})}catch(e){db=F.getFirestore(app)}
-    fb={F,db,base:'tische/'+tisch};
+    fb={F,db,app,base:'tische/'+tisch};
     for(const c of ['players','games'])F.onSnapshot(F.collection(db,fb.base+'/'+c),{includeMetadataChanges:true},s=>{
       const o={};s.docs.forEach(d=>o[d.id]=dec(d.data()));
       if(!s.metadata.fromCache||s.docs.length)S[c]=o;
@@ -294,9 +327,18 @@ function vTisch(){
     (tisch?'<button class="chip" data-tw="">Nur auf diesem Handy</button>':'')+'</div>'+(R.length?'<button class="ghost" id="tedit" style="padding:0;margin-top:6px">'+(tEdit?'Fertig':'Tische aus der Liste entfernen')+'</button>':''):'';
   const form='<form class="row" id="tf"><input id="tc" placeholder="'+(tisch?'Anderer Tischcode':'Tischcode, z. B. jass-wolfurt-7')+'" autocapitalize="none" autocomplete="off" maxlength="40"><button class="'+(tisch?'sec':'pri')+'">'+(tisch?'Wechseln':'Verbinden')+'</button></form>';
   if(!tisch)return '<div class="card"><h3>Gemeinsamer Tisch</h3><div class="muted" style="font-size:14px">Alle mit demselben Tischcode sehen dieselben Partien live und können eintragen. Jeder Code ist ein eigener Tisch mit eigener Bestenliste. Der Code ist wie ein Passwort – nur an Mitspieler weitergeben.</div>'+chips+form+'</div>';
-  const L=localData(),n=L?Object.keys(L.games||{}).length:0;
+  const L=localData(),n=L?Object.keys(L.games||{}).length:0,api=apiUrl();
+  const apiBox=api?'<details style="margin-top:12px"><summary style="font-size:14px">Live-API für Anzeigen (z. B. Ulanzi)</summary><div class="muted" style="font-size:13px;margin:4px 0 8px">Liefert den aktuellen Spielstand dieses Tisches als JSON.</div><button class="sec" id="apic" style="width:100%;font-size:13px;word-break:break-all;padding:10px;text-align:left">'+esc(api)+'<br><span class="muted">tippen zum Kopieren</span></button></details>':'';
   return '<div class="card"><h3>Tisch: '+esc(tisch)+'</h3><div class="muted" style="font-size:14px">'+(live?'Verbunden – alle Handys mit diesem Code sehen denselben Stand.':'Gerade offline. Einträge werden gespeichert und hochgeladen, sobald wieder Netz da ist.')+'</div>'+
-    (n?'<div class="btns"><button class="sec" id="up">'+n+' Partien von diesem Handy übernehmen</button></div>':'')+chips+form+'</div>'}
+    '<div class="btns"><a class="abtn wa" href="https://wa.me/?text='+encodeURIComponent(inviteText())+'" target="_blank" rel="noopener">Per WhatsApp einladen</a><button class="sec" id="qrb">QR-Code zeigen</button><button class="sec" id="cpl">Link kopieren</button></div>'+
+    '<div class="muted" style="font-size:12px;margin-top:6px">Wer die App schon als Icon am iPhone-Homescreen hat: Link öffnet sich in Safari – im Icon dann einfach den Code <b>'+esc(tisch)+'</b> eingeben.</div>'+
+    (n?'<div class="btns"><button class="sec" id="up">'+n+' Partien von diesem Handy übernehmen</button></div>':'')+apiBox+chips+form+'</div>'}
+const inviteLink=()=>location.origin+location.pathname+'#tisch='+encodeURIComponent(tisch);
+const inviteText=()=>'Komm an unseren Scheiss-Paris!-Tisch:\n'+inviteLink()+'\n\nOder in der App unter „Partien“ den Tischcode eingeben: '+tisch;
+function showQR(){const m=window.makeQR?window.makeQR(inviteLink()):null;if(!m){toast('QR-Code nicht verfügbar');return}
+  const n=m.length,q=3;let d='';m.forEach((r,y)=>r.forEach((v,x)=>{if(v)d+='M'+(x+q)+' '+(y+q)+'h1v1h-1z'}));
+  $('qrs').innerHTML='<svg viewBox="0 0 '+(n+2*q)+' '+(n+2*q)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="#0f4d34"/></svg>';
+  $('qrc').textContent=tisch;$('qrm').hidden=false}
 /* Bestenliste: Elo über Paarvergleiche jeder Runde */
 const keyOf=ids=>[...ids].sort().join('|');
 function compute(){
@@ -391,6 +433,10 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(b=t.closest('[data-tx]')){e.stopPropagation();const c=b.dataset.tx;setRecent(recent().filter(x=>x!==c));render();return}
   if(b=t.closest('[data-tw]')){if(tEdit)return;switchTo(b.dataset.tw||null);return}
   if(t.id==='tedit'){tEdit=!tEdit;render();return}
+  if(t.id==='qrb'){showQR();return}
+  if(t.id==='qrx'||t.id==='qrm'){$('qrm').hidden=true;return}
+  if(t.closest('#apic')){navigator.clipboard&&navigator.clipboard.writeText(apiUrl()).then(()=>toast('API-Link kopiert'),()=>toast(apiUrl()));return}
+  if(t.id==='cpl'){(navigator.clipboard?navigator.clipboard.writeText(inviteLink()):Promise.reject()).then(()=>toast('Link kopiert'),()=>toast(inviteLink()));return}
   const g=active();
   if(b=t.closest('[data-o]')){if(!g)return;const id=b.dataset.o,i=order.indexOf(id);if(i>=0)order=order.slice(0,i);else if(order.length<g.players.length-1)order.push(id);render();return}
   if(t.id==='back'){order.pop();render();return}
@@ -400,11 +446,12 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(t.id==='end'&&g){order=[];putGame({...g,done:true,ended:Date.now()});return}
   if(b=t.closest('[data-dr]')){const k=b.dataset.dr;if(confirmDel===k){const[gid,ri]=k.split(':'),gg=S.games[gid];confirmDel=null;putGame({...gg,rounds:gg.rounds.filter((_,i)=>i!==+ri)});toast('Runde gelöscht – Bestenliste aktualisiert')}else{confirmDel=k;render()}return}
   if(b=t.closest('[data-op]')){open=b.dataset.op||null;confirmDel=null;render();return}
-  if(b=t.closest('[data-del]')){const id=b.dataset.del;if(confirmDel===id){confirmDel=null;open=null;delete S.games[id];save();render();remoteDel('games',id);toast('Partie gelöscht – Bestenliste aktualisiert')}else{confirmDel=id;render()}return}
+  if(b=t.closest('[data-del]')){const id=b.dataset.del;if(confirmDel===id){confirmDel=null;open=null;delete S.games[id];save();render();remoteDel('games',id);publishLive();toast('Partie gelöscht – Bestenliste aktualisiert')}else{confirmDel=id;render()}return}
   if(b=t.closest('[data-re]')){const a=active();if(a&&a.id!==b.dataset.re)putGame({...a,done:true});putGame({...S.games[b.dataset.re],done:false});tab='spiel';render();return}
   if(b=t.closest('th[data-k]')){sortK=b.dataset.k;render()}
 });
 render();syncUI();connect();
+try{const j=sessionStorage.getItem('sp.joined');if(j&&j===tisch){sessionStorage.removeItem('sp.joined');setTimeout(()=>toast('Willkommen am Tisch '+j+'!'),400)}}catch(e){}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
