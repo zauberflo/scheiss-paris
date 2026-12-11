@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Scheiss Paris!</title>
+<meta name="description" content="Strichliste für Scheiss Paris! – Striche, Säcke, Partien und Bestenliste.">
+<meta name="theme-color" content="#0f4d34">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scheiss Paris!">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rau, gemütlich, Wirtshaustisch – Spaß, aber klar lesbar
+   IDEA: die Kreidetafel/Strichliste neben dem Jassteppich
+   PICTURE: die Tafel selbst – Namen, Strich-Bündel, Säcke
+   COLOUR+TYPE: Filzgrün, Kartenkarton, Herz-Rot, Schellen-Gold; Alfa Slab One + Inter
+   LAYOUT: eine Spalte, fixierte Tabs unten, große Tipp-Flächen */
+:root{color-scheme:light dark;--felt:#0f4d34;--bg:light-dark(#f3eee2,#0a241a);--card:light-dark(#fffdf7,#123526);--ink:light-dark(#1d1a14,#f1ecdf);--mute:light-dark(#6e6757,#9fb3a7);--line:light-dark(#e0d8c5,#1e4a37);--red:#c8302c;--gold:#d9a521;--sack:light-dark(#8a5a2b,#c99155)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.muted{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--felt);color:#f6f0df;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) 16px max(18px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:4}
+header img{width:34px;height:34px;border-radius:9px}
+header h1{font:400 26px/1.05 "Alfa Slab One",Georgia,serif;margin:0;flex:1;letter-spacing:.5px}
+header h1 span{color:var(--gold)}
+main{max-width:640px;margin:0 auto;padding:16px 14px calc(96px + env(safe-area-inset-bottom))}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{background:none;color:var(--mute);border-radius:0;min-height:58px;font-size:14px}
+nav button.on{color:var(--red);box-shadow:inset 0 3px 0 var(--red)}
+h2{font:400 22px/1.1 "Alfa Slab One",Georgia,serif;margin:6px 0 12px}
+h3{font-size:15px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:0 14px}
+.chip.on{background:var(--felt);color:#fff;border-color:var(--felt)}
+.chip b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#1d1a14;font-size:12px;margin-right:6px}
+.chip .x{color:var(--red);margin-left:6px}
+.row{display:flex;gap:8px;margin-top:12px}
+.row input,select{flex:1;min-height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink)}
+.pri{background:var(--red);color:#fff}
+.pri:disabled{opacity:.4}
+.sec{background:var(--line);color:var(--ink)}
+.ghost{background:none;color:var(--mute);text-decoration:underline;padding:0 6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btns>*{flex:1 1 auto}
+#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d1a14;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.on{opacity:1}
+</style>
+<header><img src="icons/icon-192.png" alt=""><h1>Scheiss <span>Paris!</span></h1></header>
+<main>
+<section id="v-spiel"></section>
+<section id="v-partien" hidden></section>
+<section id="v-stat" hidden></section>
+</main>
+<style>
+.board{background:var(--felt);color:#f6f0df;border-radius:18px;padding:6px 14px 10px;margin-bottom:14px;box-shadow:inset 0 0 0 4px #0b3c28,0 6px 18px #0003}
+.board .hd{display:flex;justify-content:space-between;font-size:13px;opacity:.85;padding:8px 0 4px}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px dashed #ffffff30}
+.pl:first-of-type{border-top:0}
+.pl .n{font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .sum{text-align:right;font-size:13px;opacity:.85;white-space:nowrap}
+.pl .marks{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:22px}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.t-oa{background:var(--red);color:#fff}.t-a{background:#e07b2a;color:#fff}.t-w{background:var(--gold);color:#1d1a14}.t-z{background:#f6f0df;color:#0f4d34}.t-g{background:#ffffff25;color:#f6f0df}
+svg.ty{width:24px;height:20px;stroke:#f6f0df;stroke-width:2.2;stroke-linecap:round}
+svg.sk{width:18px;height:20px;fill:#e2b277}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.pick button{min-height:58px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);text-align:left;display:flex;align-items:center;gap:8px}
+.pick button.done{background:var(--felt);color:#fff;border-color:var(--felt)}
+.pick button.last{background:var(--red);color:#fff;border-color:var(--red)}
+.pick i{font-style:normal;display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:#ffffff30;font-weight:700;font-size:13px}
+.pick button:not(.done):not(.last) i{background:var(--line)}
+.prev{margin-top:12px;font-size:14px}
+.prev div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}
+.rules{font-size:14px}
+.rules ul{margin:6px 0 0;padding-left:18px}
+</style>
+<style>
+.gm .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.gm .top b{font-size:17px}
+.gm table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+.gm td,.gm th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.gm td:first-child,.gm th:first-child{text-align:left;white-space:normal}
+.hs{background:var(--felt);color:#f6f0df;border:0}
+.hs ol{list-style:none;margin:0;padding:0}
+.hs li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #ffffff30}
+.hs li:first-child{border-top:0}
+.hs .rk{font:400 20px "Alfa Slab One",serif;color:var(--gold);text-align:center}
+.hs .nm,.hs .sub{display:block}.hs .nm{font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hs .sub{font-size:12px;opacity:.75}
+.hs .el{font:400 22px "Alfa Slab One",serif;text-align:right;white-space:nowrap}
+.hs .tr{font:600 12px Inter,sans-serif;display:block}
+.up{color:#8fe3b0}.dn{color:#ff9d93}
+.hs .prov li{opacity:.6}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.st{width:100%;border-collapse:collapse;font-size:14px;background:var(--card)}
+table.st th,table.st td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.st th:first-child,table.st td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+table.st th{font-size:12px;color:var(--mute);cursor:pointer;user-select:none}
+table.st th.on{color:var(--red)}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.rec{background:var(--bg);border-radius:12px;padding:10px 12px}
+.rec .v{font:400 24px/1.1 "Alfa Slab One",serif}
+.rec .l{font-size:13px;color:var(--mute)}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+details p{font-size:14px;margin:6px 0}
+.empty{text-align:center;padding:26px 10px}
+</style>
+<nav>
+<button data-t="spiel" class="on">Spiel</button>
+<button data-t="partien">Partien</button>
+<button data-t="stat">Bestenliste</button>
+</nav>
+<div id="toast"></div>
+<input type="file" id="imp" accept="application/json,.json" hidden>
+<script>
+{
+const LS='scheissparis.v1',MINR=15,K=32,BASE=1000;
+let S={players:{},games:{}},tab='spiel',sel=[],order=[],edit=false,confirmDel=null,sortK='elo',open=null,filt='all';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+try{const l=JSON.parse(localStorage.getItem(LS)||'null');if(l&&l.players&&l.games)S=l}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('Speichern fehlgeschlagen!')}};
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
+
+/* Wertung: Erster 2 Striche, Zweiter 1 Strich (ab 4), Zweitletzter 1 Sack (ab 4), Letzter 2 Säcke, Rest gschlofa */
+function award(n,p){
+  if(p===n)return{s:2,t:0,k:'oa',l:'Oberarschloch'};
+  if(p===n-1&&n>=4)return{s:1,t:0,k:'a',l:'Arschloch'};
+  if(p===1)return{s:0,t:2,k:'w',l:'Erster'};
+  if(p===2&&n>=4)return{s:0,t:1,k:'z',l:'Zweiter'};
+  return{s:0,t:0,k:'g',l:'gschlofa'};
+}
+function totals(g){
+  const o={};g.players.forEach(id=>o[id]={t:0,s:0,r:0,oa:0});
+  (g.rounds||[]).forEach(r=>r.forEach((id,i)=>{const a=award(r.length,i+1),x=o[id];if(!x)return;x.t+=a.t;x.s+=a.s;x.r++;if(a.k==='oa')x.oa++}));
+  return o;
+}
+const nm=(g,id)=>(S.players[id]&&S.players[id].name)||(g&&g.names&&g.names[id])||'?';
+const gamesSorted=()=>Object.values(S.games).sort((a,b)=>a.created-b.created);
+function tally(n){let h='';const full=Math.floor(n/5),rest=n%5;
+  for(let i=0;i<full;i++)h+='<svg class="ty" viewBox="0 0 24 20"><path d="M4 3v14M9 3v14M14 3v14M19 3v14M1 15L23 5"/></svg>';
+  if(rest)h+='<svg class="ty" viewBox="0 0 24 20" style="width:'+(rest*5+4)+'px"><path d="'+Array.from({length:rest},(_,i)=>'M'+(4+i*5)+' 3v14').join('')+'"/></svg>';
+  return h}
+const sack='<svg class="sk" viewBox="0 0 20 22"><path d="M7 1h6l-2 4H9z"/><path d="M8.2 6C2 9 1 15.5 3 19c1 2 3 2.5 7 2.5s6-.5 7-2.5c2-3.5 1-10-5.2-13z"/></svg>';
+const sacks=n=>sack.repeat(Math.min(n,12))+(n>12?' <b>×'+n+'</b>':'');
+const active=()=>Object.values(S.games).filter(g=>!g.done).sort((a,b)=>b.created-a.created)[0];
+function putPlayer(p){S.players[p.id]=p;save();render()}
+function putGame(g){S.games[g.id]=g;save();render()}
+
+function vSpiel(){
+  const g=active();
+  if(!g){
+    const ps=Object.values(S.players).filter(p=>!p.hidden).sort((a,b)=>(b.used||0)-(a.used||0)||a.name.localeCompare(b.name));
+    return '<h2>Neue Partie</h2><div class="card"><div class="muted" style="font-size:14px;margin-bottom:10px">Spieler in Sitzreihenfolge antippen (2–9).</div><div class="chips">'+
+      (ps.length?ps.map(p=>{const i=sel.indexOf(p.id);return '<button class="chip'+(i>=0?' on':'')+'" data-p="'+p.id+'">'+(i>=0?'<b>'+(i+1)+'</b>':'')+esc(p.name)+(edit?'<span class="x" data-h="'+p.id+'">✕</span>':'')+'</button>'}).join(''):'<span class="muted">Noch keine Spieler – unten hinzufügen.</span>')+
+      '</div><form class="row" id="addf"><input id="newn" placeholder="Neuer Spieler" maxlength="24" autocomplete="off" enterkeyhint="done"><button class="sec">Dazu</button></form>'+
+      (ps.length?'<button class="ghost" id="edt" style="margin-top:6px">'+(edit?'Fertig':'Spieler aus der Liste entfernen')+'</button>':'')+
+      '<div class="btns"><button class="pri" id="go"'+(sel.length<2||sel.length>9?' disabled':'')+'>Partie starten'+(sel.length?' ('+sel.length+')':'')+'</button></div>'+
+      (sel.length>9?'<div style="color:var(--red);font-size:14px;margin-top:6px">Maximal 9 Spieler.</div>':'')+'</div>'+
+      '<div class="card rules"><b>Wertung pro Runde</b><ul><li>Erster raus: 2 Striche</li><li>Zweiter raus: 1 Strich (ab 4 Spielern)</li><li>Zweitletzter = Arschloch: 1 Sack (ab 4 Spielern)</li><li>Letzter = Oberarschloch: 2 Säcke</li><li>Alle anderen sind gschlofa: nichts (bei 3 Spielern also der Zweite)</li></ul></div>';
+  }
+  const n=g.players.length,T=totals(g),last=(g.rounds||[]).at(-1),lastK={};
+  if(last)last.forEach((id,i)=>lastK[id]=award(n,i+1));
+  let h='<div class="board"><div class="hd"><span>Runde '+((g.rounds||[]).length+1)+'</span><span>'+n+' Spieler</span></div>'+
+    g.players.map(id=>{const x=T[id],a=lastK[id];return '<div class="pl"><div class="n">'+esc(nm(g,id))+(a?'<span class="tag t-'+a.k+'">'+a.l+'</span>':'')+'</div><div class="sum">'+x.t+' Str. · '+x.s+' Säcke</div><div class="marks">'+tally(x.t)+sacks(x.s)+'</div></div>'}).join('')+'</div>';
+  const rest=g.players.filter(id=>!order.includes(id));
+  const full=rest.length===1?[...order,rest[0]]:null;
+  h+='<div class="card"><b>Wer ist raus?</b> <span class="muted" style="font-size:14px">In der Reihenfolge antippen, in der die Karten weg sind.</span><div class="pick" style="margin-top:10px">'+
+    g.players.map(id=>{const i=full?full.indexOf(id):order.indexOf(id),isL=full&&i===n-1;return '<button data-o="'+id+'" class="'+(isL?'last':i>=0?'done':'')+'"><i>'+(i>=0?i+1:'·')+'</i>'+esc(nm(g,id))+'</button>'}).join('')+'</div>';
+  if(full)h+='<div class="prev">'+full.map((id,i)=>{const a=award(n,i+1);return '<div><span>'+(i+1)+'. '+esc(nm(g,id))+'</span><span>'+a.l+(a.t?' · '+a.t+' Str.':'')+(a.s?' · '+a.s+(a.s>1?' Säcke':' Sack'):'')+'</span></div>'}).join('')+'</div>';
+  h+='<div class="btns">'+(order.length?'<button class="sec" id="back">Zurück</button>':'')+'<button class="pri" id="save"'+(full?'':' disabled')+'>Runde speichern</button></div></div>';
+  h+='<div class="btns">'+((g.rounds||[]).length?'<button class="sec" id="undo">Letzte Runde löschen</button>':'')+'<button class="sec" id="end">Partie beenden</button></div>';
+  return h;
+}
+function gameCard(g){
+  const T=totals(g),d=new Date(g.created),ids=[...g.players].sort((a,b)=>T[a].s-T[b].s||T[b].t-T[a].t),oa=ids.at(-1);
+  return '<div class="card gm"><div class="top"><b>'+d.toLocaleDateString('de-AT',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+'</b><span class="muted" style="font-size:14px">'+(g.rounds||[]).length+' Runden'+(g.done?'':' · läuft')+'</span></div>'+
+   (open===g.id?'<table><tr><th>Spieler</th><th>Striche</th><th>Säcke</th><th>Oberarsch.</th></tr>'+ids.map(id=>'<tr><td>'+esc(nm(g,id))+'</td><td>'+T[id].t+'</td><td>'+T[id].s+'</td><td>'+T[id].oa+'</td></tr>').join('')+'</table>'+
+     '<div class="btns">'+(g.done?'<button class="sec" data-re="'+g.id+'">Fortsetzen</button>':'')+'<button class="sec" data-del="'+g.id+'" style="'+(confirmDel===g.id?'background:var(--red);color:#fff':'')+'">'+(confirmDel===g.id?'Wirklich löschen?':'Löschen')+'</button></div>'
+   :'<div class="muted" style="font-size:14px;margin-top:4px">'+g.players.map(id=>esc(nm(g,id))).join(', ')+'</div>'+((g.rounds||[]).length?'<div style="font-size:14px;margin-top:4px">Meiste Säcke: <b>'+esc(nm(g,oa))+'</b> ('+T[oa].s+')</div>':'')+'<button class="ghost" data-op="'+g.id+'" style="margin-top:4px;padding:0">Details</button>')+'</div>';
+}
+function vPartien(){const gs=gamesSorted().reverse();
+  return '<h2>Partien</h2>'+(gs.length?gs.map(gameCard).join(''):'<div class="card empty muted">Noch keine Partien gespielt.</div>')+
+  '<div class="card"><h3>Daten sichern</h3><div class="muted" style="font-size:14px">Alles wird nur auf diesem Handy gespeichert. Sichere ab und zu eine Datei, oder übertrage so die Daten auf ein anderes Gerät.</div><div class="btns"><button class="sec" id="exp">Exportieren</button><button class="sec" id="impb">Importieren</button></div></div>'}
+
+/* Bestenliste: Elo über Paarvergleiche jeder Runde */
+const keyOf=ids=>[...ids].sort().join('|');
+function compute(){
+  const P={},recs={oaStreak:[0,''],winStreak:[0,''],maxSacks:[0,'',0],longest:[0,0]};
+  const st=id=>P[id]||(P[id]={id,elo:BASE,prev:BASE,r:0,q:0,w:0,t:0,s:0,oa:0,exOa:0,g:0});
+  for(const g of gamesSorted()){
+    const rounds=(g.rounds||[]).filter(r=>filt==='all'||keyOf(r)===filt);
+    if(!rounds.length)continue;
+    g.players.forEach(id=>{const x=st(id);x.prev=x.elo;x.g++;x.n=nm(g,id)});
+    const run={},T={};
+    for(const r of rounds){
+      const n=r.length,d={};
+      r.forEach((id,i)=>{const x=st(id),a=award(n,i+1);x.r++;x.q+=(n-1-i)/(n-1);x.t+=a.t;x.s+=a.s;x.exOa+=1/n;T[id]=(T[id]||0)+a.s;
+        if(a.k==='oa')x.oa++;if(i===0)x.w++;d[id]=0;
+        const ru=run[id]||(run[id]={oa:0,w:0});ru.oa=a.k==='oa'?ru.oa+1:0;ru.w=i===0?ru.w+1:0;
+        if(ru.oa>recs.oaStreak[0])recs.oaStreak=[ru.oa,x.n];if(ru.w>recs.winStreak[0])recs.winStreak=[ru.w,x.n]});
+      for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const A=P[r[i]],B=P[r[j]],e=1/(1+10**((B.elo-A.elo)/400)),c=K*(1-e)/(n-1);d[A.id]+=c;d[B.id]-=c}
+      for(const id in d)P[id].elo+=d[id];
+    }
+    for(const id in T)if(T[id]>recs.maxSacks[0])recs.maxSacks=[T[id],P[id].n,g.created];
+    if(rounds.length>recs.longest[0])recs.longest=[rounds.length,g.created];
+  }
+  return{rows:Object.values(P).filter(x=>x.r),recs};
+}
+function lineups(){const m={};
+  for(const g of Object.values(S.games))for(const r of g.rounds||[]){const k=keyOf(r);(m[k]||(m[k]={k,c:0,names:r.map(id=>nm(g,id)).sort((a,b)=>a.localeCompare(b))})).c++}
+  return Object.values(m).filter(x=>x.c>=3).sort((a,b)=>b.c-a.c)}
+const COLS=[['elo','Wertung'],['r','Runden'],['q','Platz-%'],['w','Erster'],['t','Striche'],['s','Säcke'],['oa','Oberarsch.'],['pech','Pech']];
+const val=(x,k)=>k==='q'?x.q/x.r:k==='pech'?x.oa/x.exOa:x[k];
+const fmt=(x,k)=>k==='elo'?Math.round(x.elo):k==='q'?Math.round(100*x.q/x.r)+' %':k==='pech'?(x.oa/x.exOa).toFixed(2).replace('.',',')+'×':x[k];
+function vStat(){
+  const L=lineups();if(filt!=='all'&&!L.some(l=>l.k===filt))filt='all';
+  const sel='<select id="filt" aria-label="Besetzung"><option value="all">Alle Runden, alle Besetzungen</option>'+L.map(l=>'<option value="'+esc(l.k)+'"'+(filt===l.k?' selected':'')+'>'+esc(l.names.join(', '))+' ('+l.c+' Runden)</option>').join('')+'</select>';
+  const {rows,recs}=compute();
+  if(!rows.length)return '<h2>Bestenliste</h2><div class="card empty muted">Sobald Runden gespielt sind, steht hier, wer vorne liegt – und wer die Säcke sammelt.</div>';
+  const ok=rows.filter(x=>x.r>=MINR).sort((a,b)=>b.elo-a.elo),prov=rows.filter(x=>x.r<MINR).sort((a,b)=>b.elo-a.elo);
+  const li=(x,i)=>{const tr=Math.round(x.elo-x.prev);return '<li><span class="rk">'+(i===null?'–':i+1)+'</span><span><span class="nm">'+esc(x.n)+'</span><span class="sub">'+x.r+' Runden · '+Math.round(100*x.q/x.r)+' % Platzquote</span></span><span class="el">'+Math.round(x.elo)+(tr?'<span class="tr '+(tr>0?'up':'dn')+'">'+(tr>0?'▲ +':'▼ ')+tr+'</span>':'')+'</span></li>'};
+  rows.sort((a,b)=>val(b,sortK)-val(a,sortK));
+  const d=t=>new Date(t).toLocaleDateString('de-AT',{day:'numeric',month:'short',year:'2-digit'});
+  return '<h2>Bestenliste</h2><div style="margin-bottom:12px">'+sel+'</div>'+
+   '<div class="card hs">'+(ok.length?'<ol>'+ok.map((x,i)=>li(x,i)).join('')+'</ol>':'<div style="font-size:14px;opacity:.85">Noch niemand hat '+MINR+' Runden gespielt.</div>')+
+   (prov.length?'<div style="font-size:12px;opacity:.75;margin:12px 0 2px">In der Einspielphase (unter '+MINR+' Runden)</div><ol class="prov">'+prov.map(x=>li(x,null)).join('')+'</ol>':'')+'</div>'+
+   '<div class="card"><h3>Rekorde</h3><div class="recs">'+
+   '<div class="rec"><div class="v">'+recs.oaStreak[0]+'×</div><div class="l">Oberarschloch in Serie – '+esc(recs.oaStreak[1])+'</div></div>'+
+   '<div class="rec"><div class="v">'+recs.winStreak[0]+'×</div><div class="l">Erster in Serie – '+esc(recs.winStreak[1])+'</div></div>'+
+   '<div class="rec"><div class="v">'+recs.maxSacks[0]+'</div><div class="l">Säcke in einer Partie – '+esc(recs.maxSacks[1])+', '+d(recs.maxSacks[2])+'</div></div>'+
+   '<div class="rec"><div class="v">'+recs.longest[0]+'</div><div class="l">Runden in der längsten Partie, '+d(recs.longest[1])+'</div></div></div></div>'+
+   '<div class="scroll"><table class="st"><tr><th>Spieler</th>'+COLS.map(c=>'<th data-k="'+c[0]+'" class="'+(sortK===c[0]?'on':'')+'">'+c[1]+'</th>').join('')+'</tr>'+
+   rows.map(x=>'<tr><td>'+esc(x.n)+'</td>'+COLS.map(c=>'<td>'+fmt(x,c[0])+'</td>').join('')+'</tr>').join('')+'</table></div>'+
+   '<details class="card" style="margin-top:14px"><summary>Wie wird gewertet?</summary>'+
+   '<p><b>Wertung</b> (wie beim Schach-Elo): Jeder startet mit '+BASE+'. In jeder Runde zählt jeder Spieler als Sieger gegen alle, die nach ihm rausgekommen sind. Wer einen Starken schlägt, gewinnt viel; wer gegen einen Schwachen verliert, verliert viel. Darum ist die Zahl fair, egal mit wem und wie vielen ihr spielt.</p>'+
+   '<p><b>Platz-%</b>: 100 % heißt immer Erster, 0 % immer Letzter – unabhängig von der Spielerzahl.</p>'+
+   '<p><b>Pech</b>: wie oft jemand Oberarschloch war, im Vergleich zum Zufall (bei 4 Spielern jede 4. Runde). 1,0× ist Durchschnitt, 2,0× doppelt so oft.</p>'+
+   '<p>In die Rangliste kommt man ab '+MINR+' Runden. Mit der Besetzung oben kannst du nur die Runden einer bestimmten Spielerrunde auswerten.</p></details>';
+}
+function render(){
+  const inp=$('newn'),v=inp?inp.value:'',foc=document.activeElement===inp;
+  for(const t of ['spiel','partien','stat'])$('v-'+t).hidden=t!==tab;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  if(tab==='spiel')$('v-spiel').innerHTML=vSpiel();
+  if(tab==='partien')$('v-partien').innerHTML=vPartien();
+  if(tab==='stat')$('v-stat').innerHTML=vStat();
+  const n2=$('newn');if(n2){n2.value=v;if(foc)n2.focus()}
+}
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;confirmDel=null;render();scrollTo(0,0)}});
+document.addEventListener('change',e=>{if(e.target.id==='filt'){filt=e.target.value;render()}});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id!=='addf')return;const v=$('newn').value.trim();if(!v)return;
+  const ex=Object.values(S.players).find(p=>p.name.toLowerCase()===v.toLowerCase());$('newn').value='';
+  if(ex){if(!sel.includes(ex.id))sel.push(ex.id);putPlayer({...ex,hidden:false});return}
+  const p={id:uid(),name:v,used:0};sel.push(p.id);putPlayer(p)});
+$('imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!d.players||!d.games)throw 0;
+    Object.assign(S.players,d.players);for(const id in d.games){const a=S.games[id],b=d.games[id];if(!a||(b.rounds||[]).length>=(a.rounds||[]).length)S.games[id]=b}
+    save();render();toast('Importiert: '+Object.keys(d.games).length+' Partien')}catch(_){toast('Datei nicht lesbar')}});
+document.addEventListener('click',e=>{const t=e.target;let b;
+  if(b=t.closest('[data-h]')){e.stopPropagation();const p=S.players[b.dataset.h];sel=sel.filter(x=>x!==p.id);putPlayer({...p,hidden:true});return}
+  if(b=t.closest('[data-p]')){const id=b.dataset.p,i=sel.indexOf(id);i>=0?sel.splice(i,1):sel.push(id);render();return}
+  if(t.id==='edt'){edit=!edit;render();return}
+  if(t.id==='go'){const names={};sel.forEach(id=>{names[id]=S.players[id].name;S.players[id]={...S.players[id],used:Date.now()}});
+    putGame({id:uid(),created:Date.now(),players:[...sel],names,rounds:[],done:false});sel=[];order=[];return}
+  if(t.id==='exp'){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download='scheiss-paris-'+new Date().toLocaleDateString('sv')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return}
+  if(t.id==='impb'){$('imp').click();return}
+  const g=active();
+  if(b=t.closest('[data-o]')){if(!g)return;const id=b.dataset.o,i=order.indexOf(id);if(i>=0)order=order.slice(0,i);else if(order.length<g.players.length-1)order.push(id);render();return}
+  if(t.id==='back'){order.pop();render();return}
+  if(t.id==='save'&&g){const r=[...order,...g.players.filter(id=>!order.includes(id))];order=[];putGame({...g,rounds:[...(g.rounds||[]),r]});toast('Runde '+(g.rounds.length+1)+' gespeichert');scrollTo({top:0,behavior:'smooth'});return}
+  if(t.id==='undo'&&g){putGame({...g,rounds:(g.rounds||[]).slice(0,-1)});toast('Letzte Runde gelöscht');return}
+  if(t.id==='end'&&g){order=[];putGame({...g,done:true,ended:Date.now()});return}
+  if(b=t.closest('[data-op]')){open=b.dataset.op;confirmDel=null;render();return}
+  if(b=t.closest('[data-del]')){const id=b.dataset.del;if(confirmDel===id){confirmDel=null;delete S.games[id];save();render()}else{confirmDel=id;render()}return}
+  if(b=t.closest('[data-re]')){const a=active();if(a)S.games[a.id]={...a,done:true};putGame({...S.games[b.dataset.re],done:false});tab='spiel';render();return}
+  if(b=t.closest('th[data-k]')){sortK=b.dataset.k;render()}
+});
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
