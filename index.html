@@ -142,6 +142,7 @@ table.st th.on{color:var(--red)}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
 details p{font-size:14px;margin:6px 0}
 .empty{text-align:center;padding:26px 10px}
+.res{font-size:14px;margin-top:6px;display:grid;gap:4px}.res span.win,.res span.los{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:4px;vertical-align:1px}.res .win{background:var(--gold);color:#1d1a14}.res .los{background:var(--red);color:#fff}
 </style>
 <nav>
 <button data-t="spiel" class="on">Spiel</button>
@@ -177,6 +178,11 @@ function award(n,p){
   if(p===2&&n>=4)return{s:0,t:1,k:'z',l:'Zweiter'};
   return{s:0,t:0,k:'g',l:'gschlofa'};
 }
+const LIMIT=10;
+function standing(g){const b={};g.players.forEach(id=>b[id]=0);(g.rounds||[]).forEach(r=>r.forEach((id,i)=>{const a=award(r.length,i+1);if(id in b)b[id]+=a.t-a.s}));return b}
+function finish(g){const L=g.limit||LIMIT,b=standing(g),w=g.players.filter(id=>b[id]>=L),l=g.players.filter(id=>b[id]<=-L);return w.length||l.length?{w,l}:null}
+const bal=v=>v>0?v+(v>1?' Striche':' Strich'):v<0?(-v)+(v<-1?' Säcke':' Sack'):'0';
+let dismissed=null;
 function totals(g){
   const o={};g.players.forEach(id=>o[id]={t:0,s:0,r:0,oa:0});
   (g.rounds||[]).forEach(r=>r.forEach((id,i)=>{const a=award(r.length,i+1),x=o[id];if(!x)return;x.t+=a.t;x.s+=a.s;x.r++;if(a.k==='oa')x.oa++}));
@@ -230,18 +236,25 @@ function vSpiel(){
   const g=active();
   if(!g){
     const ps=Object.values(S.players).filter(p=>!p.hidden).sort((a,b)=>(b.used||0)-(a.used||0)||a.name.localeCompare(b.name));
-    return hero()+'<h2>Neue Partie</h2><div class="card"><div class="muted" style="font-size:14px;margin-bottom:10px">Spieler in Sitzreihenfolge antippen (2–9).</div><div class="chips">'+
+    const lf=Object.values(S.games).filter(x=>x.done&&x.fin).sort((a,b)=>(b.ended||0)-(a.ended||0))[0];
+    let ban='';
+    if(lf&&dismissed!==lf.id&&Date.now()-(lf.ended||0)<6*3600e3){const Bf=standing(lf);
+      ban='<div class="board" style="padding:14px 16px"><div style="font:400 24px/1.1 \'Alfa Slab One\',serif;color:var(--gold)">Partie vorbei!</div>'+
+       lf.fin.l.map(id=>'<div style="margin-top:8px;font-size:17px"><b>'+esc(nm(lf,id))+'</b> hat '+(-Bf[id])+' Säcke – Oberarschloch der Partie</div>').join('')+
+       lf.fin.w.map(id=>'<div style="margin-top:8px;font-size:17px"><b>'+esc(nm(lf,id))+'</b> hat '+Bf[id]+' Striche gewonnen</div>').join('')+
+       '<div style="font-size:13px;opacity:.8;margin-top:6px">nach '+lf.rounds.length+' Runden</div><div class="btns"><button class="pri" data-again="'+lf.id+'">Nochmal mit denselben</button><button class="sec" data-unfin="'+lf.id+'">Letzte Runde war falsch</button></div><button class="ghost" data-dis="'+lf.id+'" style="color:#f6f0df;padding:0;margin-top:4px">Ausblenden</button></div>'}
+    return ban+(ban?'':hero())+'<h2>Neue Partie</h2><div class="card"><div class="muted" style="font-size:14px;margin-bottom:10px">Spieler in Sitzreihenfolge antippen (2–9).</div><div class="chips">'+
       (ps.length?ps.map(p=>{const i=sel.indexOf(p.id);return '<button class="chip'+(i>=0?' on':'')+'" data-p="'+p.id+'">'+(i>=0?'<b>'+(i+1)+'</b>':'')+esc(p.name)+(edit?'<span class="x" data-h="'+p.id+'">✕</span>':'')+'</button>'}).join(''):'<span class="muted">Noch keine Spieler – unten hinzufügen.</span>')+
       '</div><form class="row" id="addf"><input id="newn" placeholder="Neuer Spieler" maxlength="24" autocomplete="off" enterkeyhint="done"><button class="sec">Dazu</button></form>'+
       (ps.length?'<button class="ghost" id="edt" style="margin-top:6px">'+(edit?'Fertig':'Spieler aus der Liste entfernen')+'</button>':'')+
       '<div class="btns"><button class="pri" id="go"'+(sel.length<2||sel.length>9?' disabled':'')+'>Partie starten'+(sel.length?' ('+sel.length+')':'')+'</button></div>'+
       (sel.length>9?'<div style="color:var(--red);font-size:14px;margin-top:6px">Maximal 9 Spieler.</div>':'')+'</div>'+
-      '<div class="card rules"><b>Wertung pro Runde</b><ul><li>Erster raus: 2 Striche</li><li>Zweiter raus: 1 Strich (ab 4 Spielern)</li><li>Zweitletzter = Arschloch: 1 Sack (ab 4 Spielern)</li><li>Letzter = Oberarschloch: 2 Säcke</li><li>Alle anderen sind gschlofa: nichts (bei 3 Spielern also der Zweite)</li></ul></div>';
+      '<div class="card rules"><b>Wertung pro Runde</b><ul><li>Erster raus: 2 Striche</li><li>Zweiter raus: 1 Strich (ab 4 Spielern)</li><li>Zweitletzter = Arschloch: 1 Sack (ab 4 Spielern)</li><li>Letzter = Oberarschloch: 2 Säcke</li><li>Alle anderen sind gschlofa: nichts (bei 3 Spielern also der Zweite)</li></ul><b style="display:block;margin-top:8px">Ende der Partie</b><ul><li>Striche und Säcke heben sich auf: 1 Strich streicht 1 Sack</li><li>Wer zuerst '+LIMIT+' Säcke oder '+LIMIT+' Striche hat, beendet die Partie</li></ul></div>';
   }
-  const n=g.players.length,T=totals(g),last=(g.rounds||[]).at(-1),lastK={};
+  const n=g.players.length,B=standing(g),L=g.limit||LIMIT,last=(g.rounds||[]).at(-1),lastK={};
   if(last)last.forEach((id,i)=>lastK[id]=award(n,i+1));
-  let h='<div class="board"><div class="hd"><span>Runde '+((g.rounds||[]).length+1)+'</span><span>'+n+' Spieler</span></div>'+
-    g.players.map((id,si)=>{const x=T[id],a=lastK[id];return '<div class="pl"><div class="n">'+suit(SK[si%4],'sb')+esc(nm(g,id))+(a?'<span class="tag t-'+a.k+'">'+a.l+'</span>':'')+'</div><div class="sum">'+x.t+' Str. · '+x.s+' Säcke</div><div class="marks">'+tally(x.t)+sacks(x.s)+'</div></div>'}).join('')+'</div>';
+  let h='<div class="board"><div class="hd"><span>Runde '+((g.rounds||[]).length+1)+'</span><span>bis '+L+' Säcke oder Striche</span></div>'+
+    g.players.map((id,si)=>{const v=B[id],a=lastK[id];return '<div class="pl"><div class="n">'+suit(SK[si%4],'sb')+esc(nm(g,id))+(a?'<span class="tag t-'+a.k+'">'+a.l+'</span>':'')+'</div><div class="sum"><b>'+bal(v)+'</b>'+(v?' · noch '+(L-Math.abs(v)):'')+'</div><div class="marks">'+(v>0?tally(v):v<0?sacks(-v):'<span style="opacity:.6;font-size:13px">ausgeglichen</span>')+'</div></div>'}).join('')+'</div>';
   const rest=g.players.filter(id=>!order.includes(id));
   const full=rest.length===1?[...order,rest[0]]:null;
   h+='<div class="card"><b>Wer ist raus?</b> <span class="muted" style="font-size:14px">In der Reihenfolge antippen, in der die Karten weg sind.</span><div class="pick" style="margin-top:10px">'+
@@ -252,11 +265,13 @@ function vSpiel(){
   return h;
 }
 function gameCard(g){
-  const T=totals(g),d=new Date(g.created),ids=[...g.players].sort((a,b)=>T[a].s-T[b].s||T[b].t-T[a].t),oa=ids.at(-1);
+  const T=totals(g),B=standing(g),d=new Date(g.created),ids=[...g.players].sort((a,b)=>B[b]-B[a]),oa=ids.at(-1);
   return '<div class="card gm"><div class="top"><b>'+d.toLocaleDateString('de-AT',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+'</b><span class="muted" style="font-size:14px">'+(g.rounds||[]).length+' Runden'+(g.done?'':' · läuft')+'</span></div>'+
-   (open===g.id?'<table><tr><th>Spieler</th><th>Striche</th><th>Säcke</th><th>Oberarsch.</th></tr>'+ids.map(id=>'<tr><td>'+esc(nm(g,id))+'</td><td>'+T[id].t+'</td><td>'+T[id].s+'</td><td>'+T[id].oa+'</td></tr>').join('')+'</table>'+
+   (open===g.id?'<table><tr><th>Spieler</th><th>Stand</th><th>Striche ges.</th><th>Säcke ges.</th></tr>'+ids.map(id=>'<tr><td>'+esc(nm(g,id))+'</td><td><b>'+bal(B[id])+'</b></td><td>'+T[id].t+'</td><td>'+T[id].s+'</td></tr>').join('')+'</table>'+
      ((g.rounds||[]).length?'<ol class="rl">'+g.rounds.map((r,ri)=>{const k=g.id+':'+ri;return '<li><b>'+(ri+1)+'.</b><span>'+r.map(id=>esc(nm(g,id))).join(' › ')+'</span><button data-dr="'+k+'" class="'+(confirmDel===k?'cf':'')+'" aria-label="Runde '+(ri+1)+' löschen">'+(confirmDel===k?'Löschen?':'✕')+'</button></li>'}).join('')+'</ol>':'')+'<div class="btns">'+(g.done?'<button class="sec" data-re="'+g.id+'">Fortsetzen</button>':'')+'<button class="sec" data-del="'+g.id+'" style="'+(confirmDel===g.id?'background:var(--red);color:#fff':'')+'">'+(confirmDel===g.id?'Wirklich löschen?':'Partie löschen')+'</button></div><button class="ghost" data-op="" style="margin-top:6px;padding:0">Schließen</button>'
-   :'<div class="muted" style="font-size:14px;margin-top:4px">'+g.players.map(id=>esc(nm(g,id))).join(', ')+'</div>'+((g.rounds||[]).length?'<div style="font-size:14px;margin-top:4px">Meiste Säcke: <b>'+esc(nm(g,oa))+'</b> ('+T[oa].s+')</div>':'')+'<button class="ghost" data-op="'+g.id+'" style="margin-top:4px;padding:0">Details, Runden & Löschen</button>')+'</div>';
+   :'<div class="muted" style="font-size:14px;margin-top:4px">'+g.players.map(id=>esc(nm(g,id))).join(', ')+'</div>'+((g.rounds||[]).length?(()=>{const top=ids.filter(id=>B[id]===B[ids[0]]),bot=ids.filter(id=>B[id]===B[oa]&&!top.includes(id)),L=x=>x.map(id=>esc(nm(g,id))).join(', ');
+     const win=g.fin&&g.fin.w.length?g.fin.w:top,los=g.fin&&g.fin.l.length?g.fin.l:bot;
+     return '<div class="res"><div><span class="win">'+(g.done?'Sieger':'Vorne')+'</span> <b>'+L(win)+'</b> <span class="muted">'+bal(B[win[0]])+'</span></div>'+(los.length?'<div><span class="los">'+(g.done?'Oberarschloch':'Hinten')+'</span> <b>'+L(los)+'</b> <span class="muted">'+bal(B[los[0]])+'</span></div>':'')+'</div>'})():'')+'<button class="ghost" data-op="'+g.id+'" style="margin-top:4px;padding:0">Details, Runden & Löschen</button>')+'</div>';
 }
 function vPartien(){const gs=gamesSorted().reverse();
   return '<h2>Partien</h2>'+(gs.length?gs.map(gameCard).join(''):'<div class="card empty muted">Noch keine Partien gespielt.</div>')+
@@ -271,7 +286,7 @@ function vTisch(){
 const keyOf=ids=>[...ids].sort().join('|');
 function compute(){
   const P={},recs={oaStreak:[0,''],winStreak:[0,''],maxSacks:[0,'',0],longest:[0,0]};
-  const st=id=>P[id]||(P[id]={id,elo:BASE,prev:BASE,r:0,q:0,w:0,t:0,s:0,oa:0,exOa:0,g:0});
+  const st=id=>P[id]||(P[id]={id,elo:BASE,prev:BASE,r:0,q:0,w:0,t:0,s:0,oa:0,exOa:0,g:0,pw:0,pl:0});
   for(const g of gamesSorted()){
     const rounds=(g.rounds||[]).filter(r=>filt==='all'||keyOf(r)===filt);
     if(!rounds.length)continue;
@@ -279,13 +294,14 @@ function compute(){
     const run={},T={};
     for(const r of rounds){
       const n=r.length,d={};
-      r.forEach((id,i)=>{const x=st(id),a=award(n,i+1);x.r++;x.q+=(n-1-i)/(n-1);x.t+=a.t;x.s+=a.s;x.exOa+=1/n;T[id]=(T[id]||0)+a.s;
+      r.forEach((id,i)=>{const x=st(id),a=award(n,i+1);x.r++;x.q+=(n-1-i)/(n-1);x.t+=a.t;x.s+=a.s;x.exOa+=1/n;T[id]=(T[id]||0)+a.s-a.t;
         if(a.k==='oa')x.oa++;if(i===0)x.w++;d[id]=0;
         const ru=run[id]||(run[id]={oa:0,w:0});ru.oa=a.k==='oa'?ru.oa+1:0;ru.w=i===0?ru.w+1:0;
         if(ru.oa>recs.oaStreak[0])recs.oaStreak=[ru.oa,x.n];if(ru.w>recs.winStreak[0])recs.winStreak=[ru.w,x.n]});
       for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const A=P[r[i]],B=P[r[j]],e=1/(1+10**((B.elo-A.elo)/400)),c=K*(1-e)/(n-1);d[A.id]+=c;d[B.id]-=c}
       for(const id in d)P[id].elo+=d[id];
     }
+    if(g.fin&&(filt==='all'||keyOf(g.players)===filt)){g.fin.w.forEach(id=>P[id]&&P[id].pw++);g.fin.l.forEach(id=>P[id]&&P[id].pl++)}
     for(const id in T)if(T[id]>recs.maxSacks[0])recs.maxSacks=[T[id],P[id].n,g.created];
     if(rounds.length>recs.longest[0])recs.longest=[rounds.length,g.created];
   }
@@ -294,7 +310,7 @@ function compute(){
 function lineups(){const m={};
   for(const g of Object.values(S.games))for(const r of g.rounds||[]){const k=keyOf(r);(m[k]||(m[k]={k,c:0,names:r.map(id=>nm(g,id)).sort((a,b)=>a.localeCompare(b))})).c++}
   return Object.values(m).filter(x=>x.c>=3).sort((a,b)=>b.c-a.c)}
-const COLS=[['elo','Wertung'],['r','Runden'],['q','Platz-%'],['w','Erster'],['t','Striche'],['s','Säcke'],['oa','Oberarsch.'],['pech','Pech']];
+const COLS=[['elo','Wertung'],['r','Runden'],['q','Platz-%'],['pw','10 Striche'],['pl','10 Säcke'],['w','Erster'],['oa','Oberarsch.'],['t','Striche ges.'],['s','Säcke ges.'],['pech','Pech']];
 const val=(x,k)=>k==='q'?x.q/x.r:k==='pech'?x.oa/x.exOa:x[k];
 const fmt=(x,k)=>k==='elo'?Math.round(x.elo):k==='q'?Math.round(100*x.q/x.r)+' %':k==='pech'?(x.oa/x.exOa).toFixed(2).replace('.',',')+'×':x[k];
 function vStat(){
@@ -312,7 +328,7 @@ function vStat(){
    '<div class="card"><h3>Rekorde</h3><div class="recs">'+
    '<div class="rec"><div class="v">'+recs.oaStreak[0]+'×</div><div class="l">Oberarschloch in Serie – '+esc(recs.oaStreak[1])+'</div></div>'+
    '<div class="rec"><div class="v">'+recs.winStreak[0]+'×</div><div class="l">Erster in Serie – '+esc(recs.winStreak[1])+'</div></div>'+
-   '<div class="rec"><div class="v">'+recs.maxSacks[0]+'</div><div class="l">Säcke in einer Partie – '+esc(recs.maxSacks[1])+', '+d(recs.maxSacks[2])+'</div></div>'+
+   '<div class="rec"><div class="v">'+recs.maxSacks[0]+'</div><div class="l">Säcke auf einmal in einer Partie – '+esc(recs.maxSacks[1])+', '+d(recs.maxSacks[2])+'</div></div>'+
    '<div class="rec"><div class="v">'+recs.longest[0]+'</div><div class="l">Runden in der längsten Partie, '+d(recs.longest[1])+'</div></div></div></div>'+
    '<div class="scroll"><table class="st"><tr><th>Spieler</th>'+COLS.map(c=>'<th data-k="'+c[0]+'" class="'+(sortK===c[0]?'on':'')+'">'+c[1]+'</th>').join('')+'</tr>'+
    rows.map(x=>'<tr><td>'+esc(x.n)+'</td>'+COLS.map(c=>'<td>'+fmt(x,c[0])+'</td>').join('')+'</tr>').join('')+'</table></div>'+
@@ -352,12 +368,16 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(t.id==='exp'){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');
     a.href=URL.createObjectURL(blob);a.download='scheiss-paris-'+new Date().toLocaleDateString('sv')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return}
   if(t.id==='impb'){$('imp').click();return}
+  if(b=t.closest('[data-again]')){const og=S.games[b.dataset.again];dismissed=og.id;sel=og.players.filter(id=>S.players[id]);render();return}
+  if(b=t.closest('[data-unfin]')){const og=S.games[b.dataset.unfin],a=active();if(a)putGame({...a,done:true});const ng={...og,done:false,rounds:og.rounds.slice(0,-1)};delete ng.fin;delete ng.ended;putGame(ng);toast('Letzte Runde gelöscht – Partie läuft weiter');return}
+  if(b=t.closest('[data-dis]')){dismissed=b.dataset.dis;render();return}
   if(t.id==='up'){const d=localData();if(d){mergeIn(d);toast('Partien übernommen')}return}
   if(t.id==='leave'){try{localStorage.removeItem('sp.tisch')}catch(_){}location.reload();return}
   const g=active();
   if(b=t.closest('[data-o]')){if(!g)return;const id=b.dataset.o,i=order.indexOf(id);if(i>=0)order=order.slice(0,i);else if(order.length<g.players.length-1)order.push(id);render();return}
   if(t.id==='back'){order.pop();render();return}
-  if(t.id==='save'&&g){const r=[...order,...g.players.filter(id=>!order.includes(id))];order=[];putGame({...g,rounds:[...(g.rounds||[]),r]});toast('Runde '+(g.rounds.length+1)+' gespeichert');scrollTo({top:0,behavior:'smooth'});return}
+  if(t.id==='save'&&g){const r=[...order,...g.players.filter(id=>!order.includes(id))];order=[];const ng={...g,limit:g.limit||LIMIT,rounds:[...(g.rounds||[]),r]},f=finish(ng);
+    if(f){ng.done=true;ng.ended=Date.now();ng.fin=f;dismissed=null}putGame(ng);toast(f?'Partie vorbei!':'Runde '+ng.rounds.length+' gespeichert');scrollTo({top:0,behavior:'smooth'});return}
   if(t.id==='undo'&&g){putGame({...g,rounds:(g.rounds||[]).slice(0,-1)});toast('Letzte Runde gelöscht');return}
   if(t.id==='end'&&g){order=[];putGame({...g,done:true,ended:Date.now()});return}
   if(b=t.closest('[data-dr]')){const k=b.dataset.dr;if(confirmDel===k){const[gid,ri]=k.split(':'),gg=S.games[gid];confirmDel=null;putGame({...gg,rounds:gg.rounds.filter((_,i)=>i!==+ri)});toast('Runde gelöscht – Bestenliste aktualisiert')}else{confirmDel=k;render()}return}
