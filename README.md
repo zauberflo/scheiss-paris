@@ -75,6 +75,11 @@ Inhalt (Beispiel):
 
 Lesen darf jeder, der den Tischcode kennt; eine Liste aller Tische lässt sich nicht abrufen.
 
+## Extra-Säcke
+
+Während der Partie unter den Karten auf „+ Extra-Sack vergeben“ tippen (abgehoben, vergeben, sonstiges).
+Sie zählen zum Spielstand und können die Partie beenden, ändern aber die Elo-Wertung nicht.
+
 ## Auf den Home-Bildschirm
 
 - **iPhone (Safari):** Teilen-Symbol → „Zum Home-Bildschirm“.
@@ -82,5 +87,5 @@ Lesen darf jeder, der den Tischcode kennt; eine Liste aller Tische lässt sich n
 
 ## Updates
 
-Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v15'` hochzählen,
+Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v17'` hochzählen,
 damit die Handys die neue Version laden.

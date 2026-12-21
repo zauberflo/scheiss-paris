@@ -115,6 +115,7 @@ svg.sk{width:22px;height:24px;fill:#e2b277}svg.sk.x{fill:#e2b27766}svg.sk .xs{st
 .rl li span{flex:1}
 .rl button{min-height:36px;padding:0 10px;background:none;color:var(--mute);font-size:13px}
 .rl button.cf{background:var(--red);color:#fff}
+.xp h3{margin:14px 0 8px}.xp h3:first-child{margin-top:0}.xp .step{display:flex;align-items:center;gap:14px}.xp .step b{font:400 24px "Alfa Slab One",serif;min-width:28px;text-align:center}.xp .step button{width:48px;padding:0;font-size:22px}.xp .step button:disabled{opacity:.4}
 .prev{margin-top:12px;font-size:14px}
 .prev div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}
 .rules{font-size:14px}
@@ -196,13 +197,27 @@ function award(n,p){
   return{s:0,t:0,k:'g',l:'gschloffa'};
 }
 const LIMIT=10;
-function standing(g){const b={};g.players.forEach(id=>b[id]=0);(g.rounds||[]).forEach(r=>r.forEach((id,i)=>{const a=award(r.length,i+1);if(id in b)b[id]+=a.t-a.s}));return b}
+/* Extra-Säcke außerhalb der Rundenwertung: g.extra=[{id,p:Spieler,n:Anzahl,why,after:gespielte Runden,at}] */
+const WHY=['Abgehoben','Vergeben','Sonstiges'];
+const extras=g=>(g.extra||[]).map(x=>({...x,n:+x.n||0}));
+let xp=null;
+const xcount=n=>n+(n===1?' Sack':' Säcke');
+function extraList(g){const X=extras(g);return X.length?'<ul class="rl">'+X.map(x=>{const k=g.id+':'+x.id;return '<li><b>+'+xcount(x.n)+'</b><span>'+esc(nm(g,x.p))+' <span class="muted">· '+(x.why?esc(x.why)+', ':'')+'Runde '+((+x.after||0)+1)+'</span></span><button data-dx="'+esc(k)+'" class="'+(confirmDel===k?'cf':'')+'" aria-label="Extra-Sack löschen">'+(confirmDel===k?'Löschen?':'✕')+'</button></li>'}).join('')+'</ul>':''}
+function vExtra(g){
+  if(!xp||xp.g!==g.id)return '<div class="card"><button class="sec" id="xopen" style="width:100%">+ Extra-Sack vergeben</button>'+extraList(g)+'</div>';
+  const chip=(on,at,t)=>'<button class="chip'+(on?' on':'')+'" aria-pressed="'+on+'" '+at+'>'+esc(t)+'</button>';
+  return '<div class="card xp" id="xpanel"><h3>Wer bekommt den Sack?</h3><div class="chips">'+g.players.map(id=>chip(xp.p.includes(id),'data-xw="'+esc(id)+'"',nm(g,id))).join('')+'</div>'+
+    '<h3>Grund</h3><div class="chips">'+WHY.map(w=>chip(xp.why===w,'data-xy="'+w+'"',w)).join('')+'</div>'+
+    '<h3>Säcke'+(xp.p.length>1?' pro Spieler':'')+'</h3><div class="step"><button class="sec" data-xn="-1" aria-label="Weniger"'+(xp.n<2?' disabled':'')+'>−</button><b>'+xp.n+'</b><button class="sec" data-xn="1" aria-label="Mehr"'+(xp.n>9?' disabled':'')+'>+</button></div>'+
+    '<div class="btns"><button class="sec" id="xcancel">Abbrechen</button><button class="pri" id="xsave"'+(xp.p.length?'':' disabled')+'>'+xcount(xp.n)+' geben</button></div></div>'}
+function standing(g){const b={};g.players.forEach(id=>b[id]=0);(g.rounds||[]).forEach(r=>r.forEach((id,i)=>{const a=award(r.length,i+1);if(id in b)b[id]+=a.t-a.s}));extras(g).forEach(x=>{if(x.p in b)b[x.p]-=x.n});return b}
 function finish(g){const L=g.limit||LIMIT,b=standing(g),w=g.players.filter(id=>b[id]>=L),l=g.players.filter(id=>b[id]<=-L);return w.length||l.length?{w,l}:null}
 const bal=v=>v>0?v+(v>1?' Striche':' Strich'):v<0?(-v)+(v<-1?' Säcke':' Sack'):'±0';
 let dismissed=null;
 function totals(g){
   const o={};g.players.forEach(id=>o[id]={t:0,s:0,r:0,oa:0});
   (g.rounds||[]).forEach(r=>r.forEach((id,i)=>{const a=award(r.length,i+1),x=o[id];if(!x)return;x.t+=a.t;x.s+=a.s;x.r++;if(a.k==='oa')x.oa++}));
+  extras(g).forEach(x=>{if(o[x.p])o[x.p].s+=x.n});
   return o;
 }
 const nm=(g,id)=>(S.players[id]&&S.players[id].name)||(g&&g.names&&g.names[id])||'?';
@@ -271,7 +286,7 @@ async function connect(){
 }
 function localData(){try{return JSON.parse(localStorage.getItem(LOCAL)||'null')}catch(e){return null}}
 function mergeIn(d){Object.assign(S.players,d.players);for(const id in d.players)remote('players',d.players[id]);
-  for(const id in d.games){const a=S.games[id],b=d.games[id];if(!a||(b.rounds||[]).length>=(a.rounds||[]).length){S.games[id]=b;remote('games',b)}}
+  for(const id in d.games){const a=S.games[id],b=d.games[id];const c=g=>(g.rounds||[]).length*1000+(g.extra||[]).length;if(!a||c(b)>=c(a)){S.games[id]=b;remote('games',b)}}
   save();render()}
 
 function vSpiel(){
@@ -284,14 +299,14 @@ function vSpiel(){
       ban='<div class="board" style="padding:14px 16px"><div style="font:400 24px/1.1 \'Alfa Slab One\',serif;color:var(--gold)">Partie vorbei!</div>'+
        lf.fin.l.map(id=>'<div style="margin-top:8px;font-size:17px"><b>'+esc(nm(lf,id))+'</b> hat '+(-Bf[id])+' Säcke – Oberarschloch der Partie</div>').join('')+
        lf.fin.w.map(id=>'<div style="margin-top:8px;font-size:17px"><b>'+esc(nm(lf,id))+'</b> hat '+Bf[id]+' Striche gewonnen</div>').join('')+
-       '<div style="font-size:13px;opacity:.8;margin-top:6px">nach '+lf.rounds.length+' Runden</div><div class="btns"><button class="pri" data-again="'+lf.id+'">Nochmal mit denselben</button><button class="sec" data-unfin="'+lf.id+'">Letzte Runde korrigieren</button></div><button class="ghost" data-dis="'+lf.id+'" style="color:#f6f0df;padding:0;margin-top:4px">Ausblenden</button></div>'}
+       '<div style="font-size:13px;opacity:.8;margin-top:6px">nach '+lf.rounds.length+' Runden</div><div class="btns"><button class="pri" data-again="'+lf.id+'">Nochmal mit denselben</button><button class="sec" data-unfin="'+lf.id+'">'+(lf.fin.x?'Letzten Extra-Sack zurücknehmen':'Letzte Runde korrigieren')+'</button></div><button class="ghost" data-dis="'+lf.id+'" style="color:#f6f0df;padding:0;margin-top:4px">Ausblenden</button></div>'}
     return ban+(ban?'':hero())+'<h2>Neue Partie</h2><div class="card"><div class="muted" style="font-size:14px;margin-bottom:10px">Spieler in Sitzreihenfolge antippen (2–9).</div><div class="chips">'+
       (ps.length?ps.map(p=>{const i=sel.indexOf(p.id);return '<button class="chip'+(i>=0?' on':'')+'" data-p="'+p.id+'">'+(i>=0?'<b>'+(i+1)+'</b>':'')+esc(p.name)+(edit?'<span class="x" data-h="'+p.id+'">✕</span>':'')+'</button>'}).join(''):'<span class="muted">Noch keine Spieler – unten hinzufügen.</span>')+
       '</div><form class="row" id="addf"><input id="newn" placeholder="Neuer Spieler" maxlength="24" autocomplete="off" enterkeyhint="done"><button class="sec">Dazu</button></form>'+
       (ps.length?'<button class="ghost" id="edt" style="margin-top:6px">'+(edit?'Fertig':'Spieler aus der Liste entfernen')+'</button>':'')+
       '<div class="btns"><button class="pri" id="go"'+(sel.length<2||sel.length>9?' disabled':'')+'>Partie starten'+(sel.length?' ('+sel.length+')':'')+'</button></div>'+
       (sel.length>9?'<div style="color:var(--red);font-size:14px;margin-top:6px">Maximal 9 Spieler.</div>':'')+'</div>'+
-      '<div class="card rules"><b>Wertung pro Runde</b><ul><li>Erster raus: 2 Striche</li><li>Zweiter raus: 1 Strich (ab 4 Spielern)</li><li>Zweitletzter = Arschloch: 1 Sack (ab 4 Spielern)</li><li>Letzter = Oberarschloch: 2 Säcke</li><li>Alle anderen sind gschloffa: nichts (bei 3 Spielern also der Zweite)</li></ul><b style="display:block;margin-top:8px">Ende der Partie</b><ul><li>Striche und Säcke heben sich auf: 1 Strich streicht 1 Sack</li><li>Wer zuerst '+LIMIT+' Säcke oder '+LIMIT+' Striche hat, beendet die Partie</li></ul></div>';
+      '<div class="card rules"><b>Wertung pro Runde</b><ul><li>Erster raus: 2 Striche</li><li>Zweiter raus: 1 Strich (ab 4 Spielern)</li><li>Zweitletzter = Arschloch: 1 Sack (ab 4 Spielern)</li><li>Letzter = Oberarschloch: 2 Säcke</li><li>Alle anderen sind gschloffa: nichts (bei 3 Spielern also der Zweite)</li></ul><b style="display:block;margin-top:8px">Ende der Partie</b><ul><li>Striche und Säcke heben sich auf: 1 Strich streicht 1 Sack</li><li>Wer zuerst '+LIMIT+' Säcke oder '+LIMIT+' Striche hat, beendet die Partie</li><li>Extra-Säcke (abgehoben, vergeben …) zählen dabei mit</li></ul></div>';
   }
   const n=g.players.length,B=standing(g),T=totals(g),L=g.limit||LIMIT,last=(g.rounds||[]).at(-1),lastK={};
   if(last)last.forEach((id,i)=>lastK[id]=award(n,i+1));
@@ -303,6 +318,7 @@ function vSpiel(){
     g.players.map((id,si)=>{const i=full?full.indexOf(id):order.indexOf(id),isL=full&&i===n-1,k=SK[si%4];return '<button data-o="'+id+'" class="jc '+(isL?'last':i>=0?'done':'')+'" style="--sc:'+SUIT[k][1]+'" aria-label="'+esc(nm(g,id))+(i>=0?', Platz '+(i+1):'')+'">'+'<span class="pl1">'+(i>=0?ROM[i]:'')+'</span>'+suit(k,'cb t1')+suit(k,'cb t2')+'<span class="gr"></span><span class="oa">Oberarschloch</span><span class="cn">'+esc(nm(g,id))+'</span></button>'}).join('')+'</div>';
   if(full)h+='<div class="prev">'+full.map((id,i)=>{const a=award(n,i+1);return '<div><span>'+(i+1)+'. '+esc(nm(g,id))+'</span><span>'+a.l+(a.t?' · '+a.t+' Str.':'')+(a.s?' · '+a.s+(a.s>1?' Säcke':' Sack'):'')+'</span></div>'}).join('')+'</div>';
   h+='<div class="btns">'+(order.length?'<button class="sec" id="back">Zurück</button>':'')+'<button class="pri" id="save"'+(full?'':' disabled')+'>Runde speichern</button></div></div>';
+  h+=vExtra(g);
   h+='<div class="btns">'+((g.rounds||[]).length?'<button class="sec" id="undo">Letzte Runde löschen</button>':'')+'<button class="sec" id="end">Partie beenden</button></div>';
   return h;
 }
@@ -310,8 +326,8 @@ function gameCard(g){
   const T=totals(g),B=standing(g),d=new Date(g.created),ids=[...g.players].sort((a,b)=>B[b]-B[a]),oa=ids.at(-1);
   return '<div class="card gm"><div class="top"><b>'+d.toLocaleDateString('de-AT',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+'</b><span class="muted" style="font-size:14px">'+(g.rounds||[]).length+' Runden'+(g.done?'':' · läuft')+'</span></div>'+
    (open===g.id?'<table><tr><th>Spieler</th><th>Stand</th><th>Striche ges.</th><th>Säcke ges.</th></tr>'+ids.map(id=>'<tr><td>'+esc(nm(g,id))+'</td><td><b>'+bal(B[id])+'</b></td><td>'+T[id].t+'</td><td>'+T[id].s+'</td></tr>').join('')+'</table>'+
-     ((g.rounds||[]).length?'<ol class="rl">'+g.rounds.map((r,ri)=>{const k=g.id+':'+ri;return '<li><b>'+(ri+1)+'.</b><span>'+r.map(id=>esc(nm(g,id))).join(' › ')+'</span><button data-dr="'+k+'" class="'+(confirmDel===k?'cf':'')+'" aria-label="Runde '+(ri+1)+' löschen">'+(confirmDel===k?'Löschen?':'✕')+'</button></li>'}).join('')+'</ol>':'')+'<div class="btns">'+(g.done?'<button class="sec" data-re="'+g.id+'">Fortsetzen</button>':'')+'<button class="sec" data-del="'+g.id+'" style="'+(confirmDel===g.id?'background:var(--red);color:#fff':'')+'">'+(confirmDel===g.id?'Wirklich löschen?':'Partie löschen')+'</button></div><button class="ghost" data-op="" style="margin-top:6px;padding:0">Schließen</button>'
-   :'<div class="muted" style="font-size:14px;margin-top:4px">'+g.players.map(id=>esc(nm(g,id))).join(', ')+'</div>'+((g.rounds||[]).length?(()=>{const top=ids.filter(id=>B[id]===B[ids[0]]),bot=ids.filter(id=>B[id]===B[oa]&&!top.includes(id)),L=x=>x.map(id=>esc(nm(g,id))).join(', ');
+     ((g.rounds||[]).length?'<ol class="rl">'+g.rounds.map((r,ri)=>{const k=g.id+':'+ri;return '<li><b>'+(ri+1)+'.</b><span>'+r.map(id=>esc(nm(g,id))).join(' › ')+'</span><button data-dr="'+k+'" class="'+(confirmDel===k?'cf':'')+'" aria-label="Runde '+(ri+1)+' löschen">'+(confirmDel===k?'Löschen?':'✕')+'</button></li>'}).join('')+'</ol>':'')+(extras(g).length?'<h3 style="margin:14px 0 0">Extra-Säcke</h3>'+extraList(g):'')+'<div class="btns">'+(g.done?'<button class="sec" data-re="'+g.id+'">Fortsetzen</button>':'')+'<button class="sec" data-del="'+g.id+'" style="'+(confirmDel===g.id?'background:var(--red);color:#fff':'')+'">'+(confirmDel===g.id?'Wirklich löschen?':'Partie löschen')+'</button></div><button class="ghost" data-op="" style="margin-top:6px;padding:0">Schließen</button>'
+   :'<div class="muted" style="font-size:14px;margin-top:4px">'+g.players.map(id=>esc(nm(g,id))).join(', ')+'</div>'+((g.rounds||[]).length||extras(g).length?(()=>{const top=ids.filter(id=>B[id]===B[ids[0]]),bot=ids.filter(id=>B[id]===B[oa]&&!top.includes(id)),L=x=>x.map(id=>esc(nm(g,id))).join(', ');
      const win=g.fin&&g.fin.w.length?g.fin.w:top,los=g.fin&&g.fin.l.length?g.fin.l:bot;
      return '<div class="res"><div><span class="win">'+(g.done?'Sieger':'Vorne')+'</span> <b>'+L(win)+'</b> <span class="muted">'+bal(B[win[0]])+'</span></div>'+(los.length?'<div><span class="los">'+(g.done?'Oberarschloch':'Hinten')+'</span> <b>'+L(los)+'</b> <span class="muted">'+bal(B[los[0]])+'</span></div>':'')+'</div>'})():'')+'<button class="ghost" data-op="'+g.id+'" style="margin-top:4px;padding:0">Details, Runden & Löschen</button>')+'</div>';
 }
@@ -359,6 +375,7 @@ function compute(){
       for(const id in d)P[id].elo+=d[id];
     }
     if(g.fin&&(filt==='all'||keyOf(g.players)===filt)){g.fin.w.forEach(id=>P[id]&&P[id].pw++);g.fin.l.forEach(id=>P[id]&&P[id].pl++)}
+    if(filt==='all'||keyOf(g.players)===filt)extras(g).forEach(x=>{if(P[x.p]){P[x.p].s+=x.n;T[x.p]=(T[x.p]||0)+x.n}});
     for(const id in T)if(T[id]>recs.maxSacks[0])recs.maxSacks=[T[id],P[id].n,g.created];
     if(rounds.length>recs.longest[0])recs.longest=[rounds.length,g.created];
   }
@@ -391,6 +408,7 @@ function vStat(){
    rows.map(x=>'<tr><td>'+esc(x.n)+'</td>'+COLS.map(c=>'<td>'+fmt(x,c[0])+'</td>').join('')+'</tr>').join('')+'</table></div>'+
    '<details class="card" style="margin-top:14px"><summary>Wie wird gewertet?</summary>'+
    '<p><b>Wertung</b> (wie beim Schach-Elo): Jeder startet mit '+BASE+'. In jeder Runde zählt jeder Spieler als Sieger gegen alle, die nach ihm rausgekommen sind. Wer einen Starken schlägt, gewinnt viel; wer gegen einen Schwachen verliert, verliert viel. Darum ist die Zahl fair, egal mit wem und wie vielen ihr spielt.</p>'+
+   '<p><b>Extra-Säcke</b> zählen zum Spielstand und zu den Säcken gesamt, aber nicht zur Wertung – die misst nur die Platzierungen.</p>'+
    '<p><b>Platz-%</b>: 100 % heißt immer Erster, 0 % immer Letzter – unabhängig von der Spielerzahl.</p>'+
    '<p><b>Pech</b>: wie oft jemand Oberarschloch war, im Vergleich zum Zufall (bei 4 Spielern jede 4. Runde). 1,0× ist Durchschnitt, 2,0× doppelt so oft.</p>'+
    '<p>In die Rangliste kommt man ab '+MINR+' Runden. Mit der Besetzung oben kannst du nur die Runden einer bestimmten Spielerrunde auswerten.</p></details>';
@@ -427,7 +445,7 @@ document.addEventListener('click',e=>{const t=e.target;let b;
     a.href=URL.createObjectURL(blob);a.download='scheiss-paris-'+new Date().toLocaleDateString('sv')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return}
   if(t.id==='impb'){$('imp').click();return}
   if(b=t.closest('[data-again]')){const og=S.games[b.dataset.again];dismissed=og.id;sel=og.players.filter(id=>S.players[id]);render();return}
-  if(b=t.closest('[data-unfin]')){const og=S.games[b.dataset.unfin],a=active();if(a)putGame({...a,done:true});const ng={...og,done:false,rounds:og.rounds.slice(0,-1)};delete ng.fin;delete ng.ended;putGame(ng);toast('Letzte Runde gelöscht – Partie läuft weiter');return}
+  if(b=t.closest('[data-unfin]')){const og=S.games[b.dataset.unfin],a=active();if(a)putGame({...a,done:true});const fx=og.fin&&og.fin.x,ng={...og,done:false};if(fx)ng.extra=(og.extra||[]).filter(x=>!fx.includes(x.id));else ng.rounds=og.rounds.slice(0,-1);delete ng.fin;delete ng.ended;putGame(ng);toast((fx?'Extra-Sack zurückgenommen':'Letzte Runde gelöscht')+' – Partie läuft weiter');return}
   if(b=t.closest('[data-dis]')){dismissed=b.dataset.dis;render();return}
   if(t.id==='up'){const d=localData();if(d){mergeIn(d);toast('Partien übernommen')}return}
   if(b=t.closest('[data-tx]')){e.stopPropagation();const c=b.dataset.tx;setRecent(recent().filter(x=>x!==c));render();return}
@@ -439,6 +457,17 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(t.id==='cpl'){(navigator.clipboard?navigator.clipboard.writeText(inviteLink()):Promise.reject()).then(()=>toast('Link kopiert'),()=>toast(inviteLink()));return}
   const g=active();
   if(b=t.closest('[data-o]')){if(!g)return;const id=b.dataset.o,i=order.indexOf(id);if(i>=0)order=order.slice(0,i);else if(order.length<g.players.length-1)order.push(id);render();return}
+  if(t.id==='xopen'&&g){xp={g:g.id,p:[],n:1,why:WHY[0]};render();$('xpanel').scrollIntoView({behavior:'smooth',block:'nearest'});return}
+  if(t.id==='xcancel'){xp=null;render();return}
+  if(xp&&(b=t.closest('[data-xw]'))){const id=b.dataset.xw;xp.p=xp.p.includes(id)?xp.p.filter(x=>x!==id):[...xp.p,id];render();return}
+  if(xp&&(b=t.closest('[data-xy]'))){xp.why=b.dataset.xy;render();return}
+  if(xp&&(b=t.closest('[data-xn]'))){xp.n=Math.min(10,Math.max(1,xp.n+ +b.dataset.xn));render();return}
+  if(t.id==='xsave'&&g&&xp&&xp.g===g.id&&xp.p.length){
+    const add=xp.p.map(p=>({id:uid(),p,n:xp.n,why:xp.why,after:(g.rounds||[]).length,at:Date.now()})),who=xp.p.map(id=>nm(g,id)).join(', '),txt=xcount(xp.n)+' für '+who;xp=null;
+    const ng={...g,limit:g.limit||LIMIT,extra:[...(g.extra||[]),...add]},f=finish(ng);
+    if(f){order=[];ng.done=true;ng.ended=Date.now();ng.fin={...f,x:add.map(x=>x.id)};dismissed=null}
+    putGame(ng);toast(f?'Partie vorbei!':txt);$m().scrollTo({top:0,behavior:'smooth'});return}
+  if(b=t.closest('[data-dx]')){const k=b.dataset.dx;if(confirmDel===k){const[gid,xid]=k.split(':'),gg=S.games[gid];confirmDel=null;putGame({...gg,extra:(gg.extra||[]).filter(x=>x.id!==xid)});toast('Extra-Sack gelöscht')}else{confirmDel=k;render()}return}
   if(t.id==='back'){order.pop();render();return}
   if(t.id==='save'&&g){const r=[...order,...g.players.filter(id=>!order.includes(id))];order=[];const ng={...g,limit:g.limit||LIMIT,rounds:[...(g.rounds||[]),r]},f=finish(ng);
     if(f){ng.done=true;ng.ended=Date.now();ng.fin=f;dismissed=null}putGame(ng);toast(f?'Partie vorbei!':'Runde '+ng.rounds.length+' gespeichert');$m().scrollTo({top:0,behavior:'smooth'});return}
