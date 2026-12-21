@@ -115,7 +115,25 @@ svg.sk{width:22px;height:24px;fill:#e2b277}svg.sk.x{fill:#e2b27766}svg.sk .xs{st
 .rl li span{flex:1}
 .rl button{min-height:36px;padding:0 10px;background:none;color:var(--mute);font-size:13px}
 .rl button.cf{background:var(--red);color:#fff}
-.xp h3{margin:14px 0 8px}.xp h3:first-child{margin-top:0}.xp .step{display:flex;align-items:center;gap:14px}.xp .step b{font:400 24px "Alfa Slab One",serif;min-width:28px;text-align:center}.xp .step button{width:48px;padding:0;font-size:22px}.xp .step button:disabled{opacity:.4}
+.xbtn{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:10px 16px 10px 12px;min-height:68px;border-radius:16px;color:#fff6e6;background:radial-gradient(#ffffff12 1px,transparent 1.5px) 0 0/5px 5px,linear-gradient(135deg,#9a6430,#6b4119);box-shadow:inset 0 0 0 2px #ffffff1f,0 4px 12px #0003}
+.xbtn .t{flex:1;font:400 18px/1.15 "Alfa Slab One",Georgia,serif}.xbtn small{display:block;font:400 13px/1.35 Inter,sans-serif;margin-top:2px}.xbtn .pl2{font-size:28px;font-weight:400;line-height:1}
+.bs{flex:none;display:block;overflow:visible}
+.xwrap{margin-bottom:14px}
+.xp{padding:0;overflow:hidden;border-color:#8a5a2b}.xp .xh{display:flex;align-items:center;gap:14px;padding:12px 16px;color:#fff6e6;background:radial-gradient(#ffffff12 1px,transparent 1.5px) 0 0/5px 5px,linear-gradient(135deg,#9a6430,#6b4119)}
+.xh b{display:block;font:400 21px/1.1 "Alfa Slab One",Georgia,serif}.xh span{font-size:13px}
+.xb{padding:14px}.xb h3{margin:16px 0 8px}.xb h3:first-child{margin-top:0}
+.xg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.xt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:82px;padding:8px 4px;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:14px;font-size:14px;line-height:1.2;transition:transform .15s}
+.xt>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xt>svg{width:36px;height:36px}
+.xt.on{border-color:var(--sack);background:color-mix(in srgb,var(--sack) 18%,var(--card));transform:translateY(-2px);box-shadow:0 4px 10px #0002}
+.xt .bdg{position:absolute;right:-5px;top:-9px;width:30px;height:33px;transform:rotate(10deg)}
+.xcnt{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:14px;padding:8px}.xcnt button{flex:none;width:48px;height:48px;padding:0;font-size:24px}.xcnt button:disabled{opacity:.35}
+.xcnt div{flex:1;display:flex;flex-wrap:wrap;justify-content:center;gap:3px;min-height:34px;align-items:center}.xcnt svg.sk{width:26px;height:28px;fill:var(--sack)}.xcnt .m svg.sk{width:20px;height:22px}
+.xl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.xl li{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--sack);border-radius:12px;padding:6px 4px 6px 10px}
+.xl .w{flex:1;line-height:1.3}.xl .w b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xl .w span{font-size:13px;color:var(--mute)}
+.xl button{min-width:44px;padding:0 10px;background:none;color:var(--mute);font-size:14px}.xl button.cf{background:var(--red);color:#fff}
+.pl.hit .marks{animation:plumps .6s cubic-bezier(.3,1.5,.5,1)}@keyframes plumps{0%{transform:translateY(-26px) rotate(-3deg);opacity:0}60%{transform:translateY(4px);opacity:1}100%{transform:none}}
 .prev{margin-top:12px;font-size:14px}
 .prev div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}
 .rules{font-size:14px}
@@ -202,14 +220,23 @@ const WHY=['Abgehoben','Vergeben','Sonstiges'];
 const extras=g=>(g.extra||[]).map(x=>({...x,n:+x.n||0}));
 let xp=null;
 const xcount=n=>n+(n===1?' Sack':' Säcke');
-function extraList(g){const X=extras(g);return X.length?'<ul class="rl">'+X.map(x=>{const k=g.id+':'+x.id;return '<li><b>+'+xcount(x.n)+'</b><span>'+esc(nm(g,x.p))+' <span class="muted">· '+(x.why?esc(x.why)+', ':'')+'Runde '+((+x.after||0)+1)+'</span></span><button data-dx="'+esc(k)+'" class="'+(confirmDel===k?'cf':'')+'" aria-label="Extra-Sack löschen">'+(confirmDel===k?'Löschen?':'✕')+'</button></li>'}).join('')+'</ul>':''}
+/* großer Sack mit Anzahl, Symbole für die Gründe */
+const bigSack=(t,w,c='bs')=>'<svg class="'+c+'" width="'+w+'" height="'+Math.round(w*1.1)+'" viewBox="0 0 40 44" aria-hidden="true"><path d="M13 2q3.5 3 7 0 3.5 3 7 0l-3.5 9h-7z" fill="#d9a566" stroke="#4a2b0d" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 11C5 17 2 28 5 36c1.6 4.500 6 6 15 6s13.400-1.500 15-6c3-8 0-19-11-25z" fill="#e2b277" stroke="#4a2b0d" stroke-width="1.5"/><path d="M27 15c7 6 8.500 14 6 20-1.200 3.500-5 5-11 5.200C31 35 32 25 27 15z" fill="#b87f42" opacity=".55"/><path d="M14.500 11.500h11" stroke="#c8302c" stroke-width="3" stroke-linecap="round"/><text x="20" y="33.500" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="'+(String(t).length>2?12:16)+'" fill="#4a2b0d">'+t+'</text></svg>';
+const CARDB='fill="#fffdf7" stroke="#4a2b0d" stroke-width="1.6"';
+const WICO={Abgehoben:'<rect x="7" y="23" width="24" height="4" rx="1" '+CARDB+'/><rect x="7" y="27" width="24" height="4" rx="1" '+CARDB+'/><rect x="7" y="31" width="24" height="4" rx="1" '+CARDB+'/><g transform="rotate(-14 20 12)"><rect x="9" y="8" width="24" height="4" rx="1" '+CARDB+'/><rect x="9" y="12" width="24" height="4" rx="1" fill="#c8302c" stroke="#4a2b0d" stroke-width="1.6"/></g>',
+  Vergeben:'<rect x="6" y="9" width="15" height="22" rx="2" transform="rotate(-20 13 20)" '+CARDB+'/><rect x="20" y="9" width="15" height="22" rx="2" transform="rotate(18 27 20)" '+CARDB+'/><path d="M14 14l12 13M26 14L14 27" stroke="#c8302c" stroke-width="4" stroke-linecap="round"/>',
+  Sonstiges:'<circle cx="20" cy="20" r="14" fill="#d9a521" stroke="#4a2b0d" stroke-width="1.6"/><path d="M20 11v11" stroke="#4a2b0d" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="28.500" r="2.400" fill="#4a2b0d"/>'};
+const wico=w=>'<svg viewBox="0 0 40 40" aria-hidden="true">'+(WICO[w]||WICO.Sonstiges)+'</svg>';
+const isHit=(g,id)=>extras(g).some(x=>x.p===id&&Date.now()-x.at<900);
+function extraList(g){const X=extras(g);return X.length?'<ul class="xl">'+X.map(x=>{const k=g.id+':'+x.id;return '<li>'+bigSack(x.n,34)+'<div class="w"><b>'+esc(nm(g,x.p))+'</b><span>'+(x.why?esc(x.why)+' · ':'')+'Runde '+((+x.after||0)+1)+'</span></div><button data-dx="'+esc(k)+'" class="'+(confirmDel===k?'cf':'')+'" aria-label="'+xcount(x.n)+' für '+esc(nm(g,x.p))+' löschen">'+(confirmDel===k?'Löschen?':'✕')+'</button></li>'}).join('')+'</ul>':''}
 function vExtra(g){
-  if(!xp||xp.g!==g.id)return '<div class="card"><button class="sec" id="xopen" style="width:100%">+ Extra-Sack vergeben</button>'+extraList(g)+'</div>';
-  const chip=(on,at,t)=>'<button class="chip'+(on?' on':'')+'" aria-pressed="'+on+'" '+at+'>'+esc(t)+'</button>';
-  return '<div class="card xp" id="xpanel"><h3>Wer bekommt den Sack?</h3><div class="chips">'+g.players.map(id=>chip(xp.p.includes(id),'data-xw="'+esc(id)+'"',nm(g,id))).join('')+'</div>'+
-    '<h3>Grund</h3><div class="chips">'+WHY.map(w=>chip(xp.why===w,'data-xy="'+w+'"',w)).join('')+'</div>'+
-    '<h3>Säcke'+(xp.p.length>1?' pro Spieler':'')+'</h3><div class="step"><button class="sec" data-xn="-1" aria-label="Weniger"'+(xp.n<2?' disabled':'')+'>−</button><b>'+xp.n+'</b><button class="sec" data-xn="1" aria-label="Mehr"'+(xp.n>9?' disabled':'')+'>+</button></div>'+
-    '<div class="btns"><button class="sec" id="xcancel">Abbrechen</button><button class="pri" id="xsave"'+(xp.p.length?'':' disabled')+'>'+xcount(xp.n)+' geben</button></div></div>'}
+  if(!xp||xp.g!==g.id)return '<div class="xwrap"><button class="xbtn" id="xopen">'+bigSack('+1',44)+'<span class="t">Extra-Sack<small>Abgehoben, vergeben und Co.</small></span><span class="pl2" aria-hidden="true">›</span></button>'+extraList(g)+'</div>';
+  const tile=(on,at,ic,t)=>'<button class="xt'+(on?' on':'')+'" aria-pressed="'+on+'" '+at+'>'+ic+'<span>'+esc(t)+'</span></button>',k=xp.p.length;
+  return '<div class="card xp" id="xpanel"><div class="xh">'+bigSack(xp.n,50)+'<div><b>Extra-Sack</b><span>'+(k?xp.p.map(id=>esc(nm(g,id))).join(', ')+(k>1?' bekommen je ':' bekommt ')+xcount(xp.n):'Wer hat’s verbockt?')+'</span></div></div><div class="xb">'+
+    '<h3>Wer?</h3><div class="xg3">'+g.players.map((id,i)=>{const on=xp.p.includes(id);return tile(on,'data-xw="'+esc(id)+'"',suit(SK[i%4])+(on?bigSack(xp.n,30,'bdg'):''),nm(g,id))}).join('')+'</div>'+
+    '<h3>Warum?</h3><div class="xg3">'+WHY.map(w=>tile(xp.why===w,'data-xy="'+w+'"',wico(w),w)).join('')+'</div>'+
+    '<h3>Wie viele'+(k>1?' pro Spieler':'')+'?</h3><div class="xcnt"><button class="sec" data-xn="-1" aria-label="Weniger"'+(xp.n<2?' disabled':'')+'>−</button><div class="'+(xp.n>5?'m':'')+'" role="img" aria-label="'+xcount(xp.n)+'">'+sack.repeat(xp.n)+'</div><button class="sec" data-xn="1" aria-label="Mehr"'+(xp.n>9?' disabled':'')+'>+</button></div>'+
+    '<div class="btns"><button class="sec" id="xcancel">Abbrechen</button><button class="pri" id="xsave"'+(k?'':' disabled')+'>'+(k>1?'Je ':'')+xcount(xp.n)+' geben</button></div></div></div>'}
 function standing(g){const b={};g.players.forEach(id=>b[id]=0);(g.rounds||[]).forEach(r=>r.forEach((id,i)=>{const a=award(r.length,i+1);if(id in b)b[id]+=a.t-a.s}));extras(g).forEach(x=>{if(x.p in b)b[x.p]-=x.n});return b}
 function finish(g){const L=g.limit||LIMIT,b=standing(g),w=g.players.filter(id=>b[id]>=L),l=g.players.filter(id=>b[id]<=-L);return w.length||l.length?{w,l}:null}
 const bal=v=>v>0?v+(v>1?' Striche':' Strich'):v<0?(-v)+(v<-1?' Säcke':' Sack'):'±0';
@@ -311,7 +338,7 @@ function vSpiel(){
   const n=g.players.length,B=standing(g),T=totals(g),L=g.limit||LIMIT,last=(g.rounds||[]).at(-1),lastK={};
   if(last)last.forEach((id,i)=>lastK[id]=award(n,i+1));
   let h='<div class="board"><div class="hd"><span>Runde '+((g.rounds||[]).length+1)+'</span><span>bis '+L+' Säcke oder Striche</span></div>'+
-    g.players.map((id,si)=>{const v=B[id],a=lastK[id];return '<div class="pl"><div class="n">'+suit(SK[si%4],'sb')+esc(nm(g,id))+(a?'<span class="tag t-'+a.k+'">'+a.l+'</span>':'')+'</div><div class="sum"><b>'+bal(v)+'</b>'+(v?' · noch '+(L-Math.abs(v)):'')+'</div><div class="marks">'+(marks(T[id].t,T[id].s)||'<span style="opacity:.6;font-size:13px">noch nichts</span>')+(T[id].t&&T[id].t===T[id].s?'<span style="opacity:.7;font-size:13px">ausgeglichen</span>':'')+'</div></div>'}).join('')+(g.players.some(id=>T[id].t&&T[id].s)?'<div class="legend">'+xsack+' Sack durch Strich aufgehoben</div>':'')+'</div>';
+    g.players.map((id,si)=>{const v=B[id],a=lastK[id];return '<div class="pl'+(isHit(g,id)?' hit':'')+'"><div class="n">'+suit(SK[si%4],'sb')+esc(nm(g,id))+(a?'<span class="tag t-'+a.k+'">'+a.l+'</span>':'')+'</div><div class="sum"><b>'+bal(v)+'</b>'+(v?' · noch '+(L-Math.abs(v)):'')+'</div><div class="marks">'+(marks(T[id].t,T[id].s)||'<span style="opacity:.6;font-size:13px">noch nichts</span>')+(T[id].t&&T[id].t===T[id].s?'<span style="opacity:.7;font-size:13px">ausgeglichen</span>':'')+'</div></div>'}).join('')+(g.players.some(id=>T[id].t&&T[id].s)?'<div class="legend">'+xsack+' Sack durch Strich aufgehoben</div>':'')+'</div>';
   const rest=g.players.filter(id=>!order.includes(id));
   const full=rest.length===1?[...order,rest[0]]:null;
   h+='<div class="card"><b>Wer ist raus?</b> <span class="muted" style="font-size:14px">In der Reihenfolge antippen, in der die Karten weg sind.</span><div class="pick" style="margin-top:10px">'+
@@ -457,7 +484,7 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(t.id==='cpl'){(navigator.clipboard?navigator.clipboard.writeText(inviteLink()):Promise.reject()).then(()=>toast('Link kopiert'),()=>toast(inviteLink()));return}
   const g=active();
   if(b=t.closest('[data-o]')){if(!g)return;const id=b.dataset.o,i=order.indexOf(id);if(i>=0)order=order.slice(0,i);else if(order.length<g.players.length-1)order.push(id);render();return}
-  if(t.id==='xopen'&&g){xp={g:g.id,p:[],n:1,why:WHY[0]};render();$('xpanel').scrollIntoView({behavior:'smooth',block:'nearest'});return}
+  if(t.closest('#xopen')&&g){xp={g:g.id,p:[],n:1,why:WHY[0]};render();$('xpanel').scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(t.id==='xcancel'){xp=null;render();return}
   if(xp&&(b=t.closest('[data-xw]'))){const id=b.dataset.xw;xp.p=xp.p.includes(id)?xp.p.filter(x=>x!==id):[...xp.p,id];render();return}
   if(xp&&(b=t.closest('[data-xy]'))){xp.why=b.dataset.xy;render();return}

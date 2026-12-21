@@ -77,7 +77,7 @@ Lesen darf jeder, der den Tischcode kennt; eine Liste aller Tische lässt sich n
 
 ## Extra-Säcke
 
-Während der Partie unter den Karten auf „+ Extra-Sack vergeben“ tippen (abgehoben, vergeben, sonstiges).
+Während der Partie unter den Karten auf „Extra-Sack“ tippen (abgehoben, vergeben, sonstiges).
 Sie zählen zum Spielstand und können die Partie beenden, ändern aber die Elo-Wertung nicht.
 
 ## Auf den Home-Bildschirm
@@ -87,5 +87,5 @@ Sie zählen zum Spielstand und können die Partie beenden, ändern aber die Elo-
 
 ## Updates
 
-Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v17'` hochzählen,
+Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v18'` hochzählen,
 damit die Handys die neue Version laden.
