@@ -1,12 +1,85 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Jeder Tisch ist ein eigener Bereich. Wer den Tischcode kennt, darf lesen und schreiben.
+    // Zwei Arten von Tischen:
+    //  * offener Tisch (alt): kein Dokument /tische/{tisch}. Wer den Code kennt, darf alles.
+    //  * Tisch mit Admin:     /tische/{tisch} existiert. Spieler tragen Runden in laufende Partien ein,
+    //                         nur Admins ändern oder löschen Abgeschlossenes. Optional mit Passwort.
     // Eine Liste aller Tische kann niemand abrufen.
-    match /tische/{tisch}/{sammlung}/{id} {
-      allow read, delete: if sammlung in ['players', 'games'] && tisch.size() >= 6;
-      allow create, update: if sammlung in ['players', 'games'] && tisch.size() >= 6
-                            && request.resource.data.id == id;
+    match /tische/{tisch} {
+
+      function angemeldet() { return request.auth != null; }
+      function mitAdmin() { return exists(/databases/$(database)/documents/tische/$(tisch)); }
+      function geheim() { return get(/databases/$(database)/documents/tische/$(tisch)/geheim/config).data; }
+      function hatAusweis() { return exists(/databases/$(database)/documents/tische/$(tisch)/mitglieder/$(request.auth.uid)); }
+      function ausweis() { return get(/databases/$(database)/documents/tische/$(tisch)/mitglieder/$(request.auth.uid)).data; }
+
+      function istAdmin() {
+        return angemeldet() && hatAusweis() && ausweis().role == 'admin' && ausweis().proof == geheim().admin;
+      }
+      // Nach einem Passwortwechsel passt der alte Nachweis nicht mehr – dann muss man das neue eingeben.
+      function istMitglied() {
+        return angemeldet() && (geheim().pw == '' || (hatAusweis() && ausweis().proof == geheim().pw) || istAdmin());
+      }
+      // Tisch wird gerade (in einem Rutsch) angelegt bzw. ein offener Tisch übernommen.
+      function wirdAngelegt() {
+        return angemeldet() && !mitAdmin()
+          && existsAfter(/databases/$(database)/documents/tische/$(tisch))
+          && getAfter(/databases/$(database)/documents/tische/$(tisch)).data.owner == request.auth.uid;
+      }
+      function geheimOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['pw', 'admin']) && d.pw is string && (d.pw == '' || d.pw.size() == 64)
+          && d.admin is string && d.admin.size() >= 10 && d.admin != d.pw;
+      }
+
+      allow get: if true;
+      allow create: if angemeldet() && tisch.size() >= 6 && request.resource.data.owner == request.auth.uid
+                    && existsAfter(/databases/$(database)/documents/tische/$(tisch)/geheim/config);
+      allow update: if istAdmin() && request.resource.data.owner == resource.data.owner;
+
+      match /geheim/config {
+        allow get: if istAdmin();
+        allow create: if wirdAngelegt() && geheimOk();
+        allow update: if istAdmin() && geheimOk() && request.resource.data.admin == resource.data.admin;
+      }
+
+      match /mitglieder/{uid} {
+        allow get, delete: if angemeldet() && request.auth.uid == uid;
+        allow create, update: if angemeldet() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['role', 'proof'])
+          && ((mitAdmin() && request.resource.data.role == 'admin' && request.resource.data.proof == geheim().admin)
+            || (mitAdmin() && request.resource.data.role == 'member' && geheim().pw != '' && request.resource.data.proof == geheim().pw)
+            || (wirdAngelegt() && request.resource.data.role == 'admin'
+                && request.resource.data.proof == getAfter(/databases/$(database)/documents/tische/$(tisch)/geheim/config).data.admin));
+      }
+
+      match /intern/api {
+        allow get: if mitAdmin() && istMitglied();
+        allow create: if wirdAngelegt();
+        allow update: if istAdmin();
+      }
+
+      match /games/{id} {
+        allow read: if tisch.size() >= 6 && (!mitAdmin() || istMitglied());
+        allow delete: if tisch.size() >= 6 && (!mitAdmin() || istAdmin());
+        allow create: if tisch.size() >= 6 && request.resource.data.id == id
+          && (!mitAdmin() || istAdmin() || (istMitglied() && request.resource.data.done == false));
+        // Spieler: nur solange die Partie läuft, und ohne Besetzung oder Datum zu ändern.
+        allow update: if tisch.size() >= 6 && request.resource.data.id == id
+          && (!mitAdmin() || istAdmin() || (istMitglied() && resource.data.done == false
+              && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['players', 'names', 'created'])));
+      }
+
+      match /players/{id} {
+        allow read: if tisch.size() >= 6 && (!mitAdmin() || istMitglied());
+        allow delete: if tisch.size() >= 6 && (!mitAdmin() || istAdmin());
+        allow create: if tisch.size() >= 6 && request.resource.data.id == id && (!mitAdmin() || istMitglied());
+        // Spieler dürfen Namen nur ein-/ausblenden, nicht umbenennen.
+        allow update: if tisch.size() >= 6 && request.resource.data.id == id
+          && (!mitAdmin() || istAdmin() || (istMitglied()
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'hidden'])));
+      }
     }
   }
 }

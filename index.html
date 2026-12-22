@@ -21,7 +21,7 @@
    IDEA: die Kreidetafel/Strichliste neben dem Jassteppich
    PICTURE: die Tafel selbst – Namen, Strich-Bündel, Säcke
    COLOUR+TYPE: Filzgrün, Kartenkarton, Herz-Rot, Schellen-Gold; Alfa Slab One + Inter
-   LAYOUT: eine Spalte, fixierte Tabs unten, große Tipp-Flächen */
+   LAYOUT: eine Spalte, fixierte Tabs unten, große Tipp-Flächen; ab 640px (aufgeklappt, quer, Tablet) zwei Spalten */
 :root{color-scheme:light dark;--felt:#0f4d34;--bg:light-dark(#f3eee2,#0a241a);--card:light-dark(#fffdf7,#123526);--ink:light-dark(#1d1a14,#f1ecdf);--mute:light-dark(#6e6757,#9fb3a7);--line:light-dark(#e0d8c5,#1e4a37);--red:#c8302c;--gold:#d9a521;--sack:light-dark(#8a5a2b,#c99155)}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
@@ -40,9 +40,9 @@ header{background:var(--felt);color:#f6f0df;padding:calc(env(safe-area-inset-top
 header img{width:34px;height:34px;border-radius:9px}
 header h1{font:400 26px/1.05 "Alfa Slab One",Georgia,serif;margin:0;flex:1;letter-spacing:.5px}
 header h1 span{color:var(--gold)}
-main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px max(14px,calc((100% - 612px)/2)) 28px}
-nav{flex:none;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{background:none;color:var(--mute);border-radius:0;min-height:58px;font-size:14px}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px max(14px,env(safe-area-inset-right),calc((100% - 612px)/2)) 28px max(14px,env(safe-area-inset-left),calc((100% - 612px)/2))}
+nav{flex:none;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);z-index:5}
+nav button{background:none;color:var(--mute);border-radius:0;min-height:58px;font-size:14px;padding:0 4px}
 nav button.on{color:var(--red);box-shadow:inset 0 3px 0 var(--red)}
 h2{font:400 22px/1.1 "Alfa Slab One",Georgia,serif;margin:6px 0 12px}
 h3{font-size:15px;margin:0 0 8px}
@@ -53,6 +53,7 @@ h3{font-size:15px;margin:0 0 8px}
 .chip b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#1d1a14;font-size:12px;margin-right:6px}
 .chip .x{color:var(--red);margin-left:6px}
 .row{display:flex;gap:8px;margin-top:12px}
+select{width:100%}
 .row input,select{flex:1;min-height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink)}
 .pri{background:var(--red);color:#fff}
 .pri:disabled{opacity:.4}
@@ -60,7 +61,7 @@ h3{font-size:15px;margin:0 0 8px}
 .ghost{background:none;color:var(--mute);text-decoration:underline;padding:0 6px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .btns>*{flex:1 1 auto}
-#sync{cursor:pointer;font-size:12px;text-align:right;line-height:1.25;max-width:40%}#sync i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#9fb3a7}#sync i.on{background:#5fe08f}
+#sync{background:#ffffff14;color:inherit;font-weight:400;border-radius:10px;padding:4px 10px;font-size:12px;text-align:right;line-height:1.25;max-width:46%;overflow-wrap:anywhere}#sync i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#9fb3a7}#sync i.on{background:#5fe08f}
 .abtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;padding:0 16px;font-weight:600;text-decoration:none}
 .wa{background:#1fa855;color:#fff}
 #qrm{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
@@ -68,14 +69,15 @@ h3{font-size:15px;margin:0 0 8px}
 .qrbox{background:#fff;color:#1d1a14;border-radius:20px;padding:20px;width:min(360px,100%);text-align:center}
 .qrbox svg{width:100%;height:auto;display:block;image-rendering:pixelated}
 .qrbox .code{font:400 22px "Alfa Slab One",serif;margin:10px 0 2px;word-break:break-all}
-#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d1a14;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast{width:max-content;max-width:min(420px,90vw);text-align:center;position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d1a14;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.on{opacity:1}
 </style>
-<header><img src="icon-192.png" alt=""><h1>Scheiss <span>Paris!</span></h1><div id="sync"></div></header>
+<header><img src="icon-192.png" alt=""><h1>Scheiss <span>Paris!</span></h1><button id="sync" aria-label="Tisch anzeigen"></button></header>
 <main>
 <section id="v-spiel"></section>
 <section id="v-partien" hidden></section>
 <section id="v-stat" hidden></section>
+<section id="v-tisch" hidden></section>
 </main>
 <style>
 .board{background:var(--felt);color:#f6f0df;border-radius:18px;padding:6px 14px 10px;margin-bottom:14px;box-shadow:inset 0 0 0 4px #0b3c28,0 6px 18px #0003}
@@ -96,7 +98,7 @@ svg.sk{width:22px;height:24px;fill:#e2b277}svg.sk.x{fill:#e2b27766}svg.sk .xs{st
 .pick i{font-style:normal;display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:#ffffff30;font-weight:700;font-size:13px}
 .pick button:not(.done):not(.last) i{background:var(--line)}
 .hero{display:block;width:100%;max-width:420px;height:auto;margin:-4px auto 6px}
-.pick{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+.pick{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
 .pick button.jc{position:relative;aspect-ratio:5/7;min-height:0;padding:0;border-radius:12px;background:#fff;color:#1d1a14;border:1.5px solid #d6cdb6;box-shadow:0 3px 8px #0002;display:block;text-align:center;overflow:hidden;transition:transform .15s}
 .pick button.jc::before{content:"";position:absolute;inset:5px;border:1px solid #1d1a14;opacity:.45;border-radius:7px}
 
@@ -168,13 +170,44 @@ table.st th.on{color:var(--red)}
 .rec .l{font-size:13px;color:var(--mute)}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
 details p{font-size:14px;margin:6px 0}
+.board{container-type:inline-size}@container (max-width:310px){.pl .no{display:none}}
 .empty{text-align:center;padding:26px 10px}
 .res{font-size:14px;margin-top:6px;display:grid;gap:4px}.res span.win,.res span.los{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:4px;vertical-align:1px}.res .win{background:var(--gold);color:#1d1a14}.res .los{background:var(--red);color:#fff}
+.f{display:grid;gap:10px;margin-top:10px}.f label{display:grid;gap:4px;font-size:14px;font-weight:600}.f label span{font-weight:400;color:var(--mute)}
+.f input{min-height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink);width:100%}
+.hint{font-size:14px;color:var(--mute)}.role{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--line);margin:0 6px 8px 0}.role.adm{background:var(--gold);color:#1d1a14}
+.acode{font:400 22px/1.2 "Alfa Slab One",serif;background:var(--bg);border:2px dashed var(--gold);border-radius:12px;padding:12px;text-align:center;margin:10px 0;user-select:all;-webkit-user-select:all}
+.card>details+details,.card>details{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}details.card{border-top:1px solid var(--line)}
+/* Kleine Displays: Duo zugeklappt, Flip-Außendisplay, iPhone SE */
+@media (max-height:620px) and (max-width:639px){
+ header{padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:8px}header img{width:28px;height:28px}header h1{font-size:20px}
+ nav button{min-height:48px;font-size:13px}main{padding-top:10px}.hero{max-width:230px}.pl{padding:7px 0}}
+@media (max-width:359px){header{gap:8px}header h1{font-size:18px}nav button{font-size:12px}.pick{gap:8px}.pick:has(.jc){grid-template-columns:repeat(3,1fr)}}
+/* Aufgeklappt, quer, Tablet: zwei Spalten */
+@media (min-width:640px){
+ main{padding-left:max(18px,env(safe-area-inset-left),calc((100% - 1080px)/2));padding-right:max(18px,env(safe-area-inset-right),calc((100% - 1080px)/2))}
+ .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 18px;align-items:start}
+ .cols>.a{grid-column:1;grid-row:1}.cols>.b{grid-column:2;grid-row:1/span 2}.cols>.c{grid-column:1;grid-row:2}
+ .list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start}}
+/* Breit, aber niedrig (Duo offen, Handy quer): Tabs an die Seite, damit Höhe frei wird */
+@media (min-width:640px) and (max-height:700px) and (orientation:landscape){
+ body{display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr);grid-template-areas:"n h" "n m"}
+ header{grid-area:h;padding:calc(env(safe-area-inset-top) + 8px) max(18px,env(safe-area-inset-right)) 8px 18px}main{grid-area:m;padding-left:max(18px,calc((100% - 1080px)/2))}
+ nav{grid-area:n;width:calc(92px + env(safe-area-inset-left));grid-template-columns:1fr;grid-auto-rows:minmax(48px,76px);align-content:center;border-top:0;border-right:1px solid var(--line);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left)}
+ nav button{font-size:13px;min-height:48px}nav button.on{box-shadow:inset 3px 0 0 var(--red)}
+ #toast{bottom:calc(20px + env(safe-area-inset-bottom))}}
+/* Halb gefaltet wie ein Buch und der Browser meldet den Falz (Chrome ab 138): Spalten genau auf die Hälften legen */
+@media (horizontal-viewport-segments:2) and (min-width:600px){
+ body{display:flex}main{padding-left:0;padding-right:0}main>section>*{margin-left:14px;margin-right:14px}
+ nav{width:auto;grid-template-columns:repeat(4,1fr);border-right:0;border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom)}nav button.on{box-shadow:inset 0 3px 0 var(--red)}
+ main>section>.cols,main>section>.list{margin:0;grid-template-columns:env(viewport-segment-width 0 0) env(viewport-segment-width 1 0);gap:0 calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0))}
+ .cols>*,.list>*{margin-left:14px;margin-right:14px}}
 </style>
 <nav>
 <button data-t="spiel" class="on">Spiel</button>
 <button data-t="partien">Partien</button>
 <button data-t="stat">Bestenliste</button>
+<button data-t="tisch">Tisch</button>
 </nav>
 <div id="toast"></div>
 <div id="qrm" hidden><div class="qrbox" role="dialog" aria-label="Einladung zum Tisch"><div style="font-size:14px;color:#6e6757">Mit der Handykamera scannen</div><div id="qrs"></div><div class="code" id="qrc"></div><div style="font-size:13px;color:#6e6757">Tischcode</div><div class="btns"><button class="sec" id="qrx">Schließen</button></div></div></div>
@@ -195,6 +228,11 @@ let tEdit=false;
   if(CFG&&m[1]!==tisch){try{sessionStorage.setItem('sp.joined',m[1])}catch(e){}switchTo(m[1])}}}
 const LS=tisch?'scheissparis.t.'+tisch:LOCAL;
 let fb=null,live=false;
+/* Tisch mit Admin: M = Dokument tische/<code> (null = offener Tisch ohne Admin). Durchgesetzt wird alles in firestore.rules, hier nur die Anzeige. */
+const MK='sp.meta.'+tisch;let M=null,role=null,apiKey='',locked=false,authErr='',acode='',setup=false,nf='';
+if(tisch)try{const c=JSON.parse(localStorage.getItem(MK)||'null');if(c){M=c.M;role=c.role;apiKey=c.apiKey||''}}catch(e){}
+const saveMeta=()=>{try{localStorage.setItem(MK,JSON.stringify({M,role,apiKey}))}catch(e){}};
+const isAdmin=()=>!M||role==='admin',mayEdit=g=>isAdmin()||!g.done,tname=()=>M&&M.name||tisch;
 let S={players:{},games:{}},tab='spiel',sel=[],order=[],edit=false,confirmDel=null,sortK='elo',open=null,filt='all';
 const $=id=>document.getElementById(id),$m=()=>document.querySelector('main');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -228,7 +266,7 @@ const WICO={Abgehoben:'<rect x="7" y="23" width="24" height="4" rx="1" '+CARDB+'
   Sonstiges:'<circle cx="20" cy="20" r="14" fill="#d9a521" stroke="#4a2b0d" stroke-width="1.6"/><path d="M20 11v11" stroke="#4a2b0d" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="28.500" r="2.400" fill="#4a2b0d"/>'};
 const wico=w=>'<svg viewBox="0 0 40 40" aria-hidden="true">'+(WICO[w]||WICO.Sonstiges)+'</svg>';
 const isHit=(g,id)=>extras(g).some(x=>x.p===id&&Date.now()-x.at<900);
-function extraList(g){const X=extras(g);return X.length?'<ul class="xl">'+X.map(x=>{const k=g.id+':'+x.id;return '<li>'+bigSack(x.n,34)+'<div class="w"><b>'+esc(nm(g,x.p))+'</b><span>'+(x.why?esc(x.why)+' · ':'')+'Runde '+((+x.after||0)+1)+'</span></div><button data-dx="'+esc(k)+'" class="'+(confirmDel===k?'cf':'')+'" aria-label="'+xcount(x.n)+' für '+esc(nm(g,x.p))+' löschen">'+(confirmDel===k?'Löschen?':'✕')+'</button></li>'}).join('')+'</ul>':''}
+function extraList(g){const X=extras(g),ed=mayEdit(g);return X.length?'<ul class="xl">'+X.map(x=>{const k=g.id+':'+x.id;return '<li>'+bigSack(x.n,34)+'<div class="w"><b>'+esc(nm(g,x.p))+'</b><span>'+(x.why?esc(x.why)+' · ':'')+'Runde '+((+x.after||0)+1)+'</span></div>'+(!ed?'':'<button data-dx="'+esc(k)+'" class="'+(confirmDel===k?'cf':'')+'" aria-label="'+xcount(x.n)+' für '+esc(nm(g,x.p))+' löschen">'+(confirmDel===k?'Löschen?':'✕')+'</button>')+'</li>'}).join('')+'</ul>':''}
 function vExtra(g){
   if(!xp||xp.g!==g.id)return '<div class="xwrap"><button class="xbtn" id="xopen">'+bigSack('+1',44)+'<span class="t">Extra-Sack<small>Abgehoben, vergeben und Co.</small></span><span class="pl2" aria-hidden="true">›</span></button>'+extraList(g)+'</div>';
   const tile=(on,at,ic,t)=>'<button class="xt'+(on?' on':'')+'" aria-pressed="'+on+'" '+at+'>'+ic+'<span>'+esc(t)+'</span></button>',k=xp.p.length;
@@ -269,13 +307,27 @@ const sack='<svg class="sk" viewBox="0 0 24 26">'+SACKP+'</svg>';
 const xsack='<svg class="sk x" viewBox="0 0 24 26">'+SACKP+'<path class="xs" d="M2 23L22 3"/></svg>';
 const sacks=n=>sack.repeat(Math.min(n,12))+(n>12?' <b>×'+n+'</b>':'');
 const marks=(t,s)=>{const c=Math.min(t,s),v=t-s;return (c?'<span class="xg">'+xsack.repeat(Math.min(c,15))+(c>15?' <b>×'+c+'</b>':'')+'</span>':'')+(v>0?tally(v):v<0?sacks(-v):'')};
+/* Ergebnis teilen: System-Teilen-Menü (WhatsApp, Signal, Mail …), sonst WhatsApp Web */
+const ends=g=>{const B=standing(g),v=g.players.map(id=>B[id]),hi=Math.max(...v),lo=Math.min(...v);
+  return{w:g.fin&&g.fin.w.length?g.fin.w:g.players.filter(id=>B[id]===hi),l:g.fin&&g.fin.l.length?g.fin.l:hi===lo?[]:g.players.filter(id=>B[id]===lo)}};
+function gameText(g){const B=standing(g),n=(g.rounds||[]).length,E=ends(g),L=x=>x.map(id=>nm(g,id)).join(', ');
+  return 'Scheiss Paris! – '+new Date(g.created).toLocaleDateString('de-AT',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+'\n'+(g.done?'Endstand':'Zwischenstand')+' nach '+n+(n===1?' Runde':' Runden')+'\n\n'+
+    [...g.players].sort((a,b)=>B[b]-B[a]).map(id=>nm(g,id)+': '+bal(B[id])).join('\n')+'\n\n🏆 '+(g.done?'Sieger':'Vorne')+': '+L(E.w)+(E.l.length?'\n💩 '+(g.done?'Oberarschloch':'Hinten')+': '+L(E.l):'')}
+function statText(){const {rows}=compute(),ok=rows.filter(x=>x.r>=MINR).sort((a,b)=>b.elo-a.elo),pr=rows.filter(x=>x.r<MINR).sort((a,b)=>b.elo-a.elo),li=x=>x.n+' – '+Math.round(x.elo)+' ('+x.r+' Runden)',l=lineups().find(x=>x.k===filt);
+  return 'Scheiss Paris! – Bestenliste'+(tisch?' „'+tname()+'“':'')+(l?'\nBesetzung: '+l.names.join(', '):'')+'\n'+(ok.length?'\n'+ok.map((x,i)=>(i+1)+'. '+li(x)).join('\n')+'\n':'')+(pr.length?'\nEinspielphase (unter '+MINR+' Runden):\n'+pr.map(li).join('\n'):'')}
+function share(text){if(navigator.share)navigator.share({text}).catch(e=>{if(e.name!=='AbortError')toast('Teilen hat nicht geklappt')});
+  else window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener')}
 const active=()=>Object.values(S.games).filter(g=>!g.done).sort((a,b)=>b.created-a.created)[0];
-function remote(c,o){if(fb)fb.F.setDoc(fb.F.doc(fb.db,fb.base+'/'+c+'/'+o.id),enc(o)).catch(()=>toast('Sync-Fehler – wird später nachgeholt'))}
-function remoteDel(c,id){if(fb)fb.F.deleteDoc(fb.F.doc(fb.db,fb.base+'/'+c+'/'+id)).catch(()=>{})}
+let pend=[];/* Eingaben, bevor die Verbindung steht */
+const wErr=e=>toast(e&&e.code==='permission-denied'?'Nicht erlaubt – das darf nur der Tisch-Admin':'Sync-Fehler – bitte nochmal versuchen');
+function remote(c,o){if(!fb){if(tisch)pend.push(()=>remote(c,o));return}fb.F.setDoc(fb.F.doc(fb.db,fb.base+'/'+c+'/'+o.id),enc(o)).catch(wErr)}
+function remoteDel(c,id){if(!fb){if(tisch)pend.push(()=>remoteDel(c,id));return}fb.F.deleteDoc(fb.F.doc(fb.db,fb.base+'/'+c+'/'+id)).catch(wErr)}
 function putPlayer(p){S.players[p.id]=p;save();render();remote('players',p)}
 function putGame(g){S.games[g.id]=g;save();render();remote('games',g);publishLive()}
 /* Live-API (z. B. Ulanzi/AWTRIX): Realtime Database live_api/<tisch>, lesbar als <databaseURL>/live_api/<tisch>.json */
-const apiUrl=()=>CFG&&CFG.databaseURL&&tisch?CFG.databaseURL.replace(/\/$/,'')+'/live_api/'+tisch+'.json':null;
+/* Passwortgeschützte Tische senden unter einem geheimen Schlüssel statt unter dem Tischcode. */
+const liveKey=()=>M&&M.geschuetzt?apiKey:tisch;
+const apiUrl=()=>CFG&&CFG.databaseURL&&tisch&&!locked&&liveKey()?CFG.databaseURL.replace(/\/$/,'')+'/live_api/'+liveKey()+'.json':null;
 let rtdb=null,pubT=null,apiErr=false;
 function liveData(){
   const gs=Object.values(S.games).sort((a,b)=>b.created-a.created),g=active()||gs[0];
@@ -292,25 +344,82 @@ function liveData(){
     players,leader:{name:rank[0].name,stand:rank[0].stand},hinten:{name:rank.at(-1).name,stand:rank.at(-1).stand},
     last_round:last?{erster:nm(g,last[0]),oberarschloch:nm(g,last.at(-1))}:null,winner,loser,text,awtrix:{text:frag,repeat:1}}
 }
-function publishLive(){if(!apiUrl()||!fb)return;clearTimeout(pubT);pubT=setTimeout(async()=>{
-  try{if(!rtdb){const D=await import(FB+'firebase-database.js');rtdb={D,db:D.getDatabase(fb.app,CFG.databaseURL)}}
-    await rtdb.D.set(rtdb.D.ref(rtdb.db,'live_api/'+tisch),{...JSON.parse(JSON.stringify(liveData())),last_update:rtdb.D.serverTimestamp()});apiErr=false}
+async function pub(key,data){const f=fb||await loadFb();if(!rtdb){const D=await import(FB+'firebase-database.js');rtdb={D,db:D.getDatabase(f.app,CFG.databaseURL)}}
+  await rtdb.D.set(rtdb.D.ref(rtdb.db,'live_api/'+key),{...JSON.parse(JSON.stringify(data)),tisch:key,last_update:rtdb.D.serverTimestamp()})}
+const unpub=key=>CFG.databaseURL?Promise.race([pub(key,{active:false,text:'–'}),new Promise(r=>setTimeout(r,4000))]).catch(()=>{}):null;
+function publishLive(){if(!apiUrl()||!fb)return;clearTimeout(pubT);pubT=setTimeout(async()=>{if(!apiUrl())return;
+  try{await pub(liveKey(),liveData());apiErr=false}
   catch(e){if(!apiErr){apiErr=true;console.warn('Live-API',e)}}},400)}
-function syncUI(){$('sync').innerHTML=tisch?'<i class="'+(live?'on':'')+'"></i>'+esc(tisch)+'<br><span style="opacity:.75">'+(live?'live':fb?'offline – wird nachgeholt':'verbinde …')+'</span>':''}
+function syncUI(){$('sync').innerHTML=tisch?'<i class="'+(live?'on':'')+'"></i>'+(M&&M.geschuetzt?'🔒 ':'')+esc(tname())+'<br><span style="opacity:.75">'+(locked&&M?'Passwort nötig':live?'live':fb?'offline':'verbinde …')+'</span>':'Nur dieses Handy<br><span style="opacity:.75">Tisch wählen ›</span>'}
+let fbP=null;
+const loadFb=()=>fbP||(fbP=(async()=>{
+  const [A,F,U]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-firestore.js'),import(FB+'firebase-auth.js').catch(()=>null)]);
+  const app=A.initializeApp(CFG);let db,user=null;
+  /* anonyme Anmeldung: gibt dem Gerät eine Kennung, damit die Regeln Admin und Mitglieder unterscheiden können */
+  if(U)try{const au=U.getAuth(app);await au.authStateReady();user=au.currentUser||(await U.signInAnonymously(au)).user}catch(e){authErr=e.code||'auth'}
+  try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache()})}catch(e){db=F.getFirestore(app)}
+  return{F,db,app,user}})().catch(e=>{fbP=null;throw e}));
+const tref=(f,t,p)=>f.F.doc(f.db,'tische/'+t+(p?'/'+p:''));
+let unsub=[],seenApi=false;
+function startData(){
+  unsub.forEach(u=>u());unsub=[];locked=false;const {F,db}=fb;
+  for(const c of ['players','games'])unsub.push(F.onSnapshot(F.collection(db,fb.base+'/'+c),{includeMetadataChanges:true},s=>{
+    const o={};s.docs.forEach(d=>o[d.id]=dec(d.data()));
+    if(!s.metadata.fromCache||s.docs.length)S[c]=o;
+    live=!s.metadata.fromCache;save();syncUI();render()},
+    e=>{live=false;if(e.code==='permission-denied'){locked=true;if(M)xp=null;else setTimeout(()=>{if(locked&&!M)toast('Kein Zugriff – Firestore-Regeln prüfen')},2500)}else toast('Sync-Fehler: '+e.code);syncUI();render()}));
+  if(M)unsub.push(F.onSnapshot(tref(fb,tisch,'intern/api'),s=>{if(!s.exists())return;const k=s.data().key||'';if(k!==apiKey||!seenApi){seenApi=true;apiKey=k;saveMeta();render();if(!s.metadata.fromCache&&role==='admin')publishLive()}},()=>{}));
+}
 async function connect(){
   if(!CFG||!tisch)return;syncUI();
   try{
-    const [A,F]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-firestore.js')]);
-    const app=A.initializeApp(CFG);let db;
-    try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache()})}catch(e){db=F.getFirestore(app)}
-    fb={F,db,app,base:'tische/'+tisch};
-    for(const c of ['players','games'])F.onSnapshot(F.collection(db,fb.base+'/'+c),{includeMetadataChanges:true},s=>{
-      const o={};s.docs.forEach(d=>o[d.id]=dec(d.data()));
-      if(!s.metadata.fromCache||s.docs.length)S[c]=o;
-      live=!s.metadata.fromCache;save();syncUI();render()},
-      e=>{live=false;syncUI();toast(e.code==='permission-denied'?'Kein Zugriff – Firestore-Regeln prüfen':'Sync-Fehler: '+e.code)});
+    const f=await loadFb();fb={...f,base:'tische/'+tisch};pend.splice(0).forEach(p=>p());
+    f.F.onSnapshot(tref(f,tisch),s=>{
+      if(!s.exists()&&s.metadata.fromCache)return;
+      const old=M;M=s.exists()?s.data():null;saveMeta();
+      if(!!old!==!!M||locked||(M&&old&&old.pwv!==M.pwv))startData();
+      syncUI();render()},()=>{});
+    if(f.user)f.F.onSnapshot(tref(f,tisch,'mitglieder/'+f.user.uid),s=>{
+      if(!s.exists()&&s.metadata.fromCache)return;
+      role=s.exists()?s.data().role:null;saveMeta();render()},()=>{});
+    startData();
   }catch(e){syncUI();toast('Online-Sync nicht erreichbar')}
 }
+/* Tische anlegen, beitreten, verwalten */
+const rnd=(n,abc='abcdefghjkmnpqrstuvwxyz23456789')=>Array.from(crypto.getRandomValues(new Uint32Array(n)),x=>abc[x%abc.length]).join('');
+const slug=v=>v.trim().toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'');
+async function pwHash(pw,t){if(!pw)return '';const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pw.normalize('NFC')),'PBKDF2',false,['deriveBits']);
+  const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('scheiss-paris:'+t),iterations:200000},k,256);
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const newKey=(t,pw)=>pw?t+'-'+rnd(16):'';
+const needUser=f=>{if(!f.user)throw{code:authErr==='auth/network-request-failed'?'unavailable':'auth'}};
+const errText=e=>({auth:'Firebase: anonyme Anmeldung ist noch nicht aktiviert (siehe README)',unavailable:'Keine Verbindung – bitte mit Internet nochmal versuchen','permission-denied':'Firebase: neue Regeln fehlen oder der Tisch hat schon einen Admin'}[e&&e.code]||'Hat nicht geklappt – bitte nochmal versuchen');
+let busy=false;
+async function run(fn){if(busy)return;if(!navigator.onLine){toast(errText({code:'unavailable'}));return}busy=true;try{await fn()}catch(e){console.warn(e);toast(errText(e))}finally{busy=false}}
+async function claim(t,name,pw){
+  const f=await loadFb();needUser(f);const code=rnd(5)+'-'+rnd(5),b=f.F.writeBatch(f.db),now=Date.now();
+  b.set(tref(f,t),{owner:f.user.uid,name:name||t,geschuetzt:!!pw,pwv:now,created:now});
+  b.set(tref(f,t,'geheim/config'),{pw:await pwHash(pw,t),admin:code});
+  b.set(tref(f,t,'mitglieder/'+f.user.uid),{role:'admin',proof:code});
+  b.set(tref(f,t,'intern/api'),{key:newKey(t,pw)});
+  await b.commit();try{sessionStorage.setItem('sp.created',JSON.stringify([t,code]))}catch(e){}return code}
+async function setPw(pw){
+  const f=fb;needUser(f);const old=liveKey(),key=newKey(tisch,pw),b=f.F.writeBatch(f.db);
+  b.update(tref(f,tisch,'geheim/config'),{pw:await pwHash(pw,tisch)});
+  b.update(tref(f,tisch),{geschuetzt:!!pw,pwv:Date.now()});b.set(tref(f,tisch,'intern/api'),{key});
+  await b.commit();
+  /* eigenes Signal hinterher: im selben Schreibvorgang verlieren die anderen das Leserecht und bekämen die Änderung evtl. nicht mit */
+  await f.F.updateDoc(tref(f,tisch),{pwv:Date.now()+1});apiKey=key;M={...M,geschuetzt:!!pw};saveMeta();if(old&&old!==(key||tisch))await unpub(old);publishLive()}
+async function enter(r,proof){needUser(fb);
+  try{await fb.F.setDoc(tref(fb,tisch,'mitglieder/'+fb.user.uid),{role:r,proof})}
+  catch(e){if(e.code==='permission-denied'){toast(r==='admin'?'Admin-Code stimmt nicht':'Passwort stimmt nicht');return}throw e}
+  role=r;saveMeta();startData();syncUI();render();toast(r==='admin'?'Du bist jetzt Tisch-Admin':'Willkommen am Tisch!')}
+async function join(c){
+  const f=await loadFb(),{F,db}=f;let da=true;
+  try{da=(await F.getDocFromServer(tref(f,c))).exists();
+    if(!da)for(const k of ['players','games'])da=da||!(await F.getDocsFromServer(F.query(F.collection(db,'tische/'+c+'/'+k),F.limit(1)))).empty}
+  catch(e){if(e.code!=='permission-denied')throw e}
+  if(da)switchTo(c);else{nf=c;render()}}
 function localData(){try{return JSON.parse(localStorage.getItem(LOCAL)||'null')}catch(e){return null}}
 function mergeIn(d){Object.assign(S.players,d.players);for(const id in d.players)remote('players',d.players[id]);
   for(const id in d.games){const a=S.games[id],b=d.games[id];const c=g=>(g.rounds||[]).length*1000+(g.extra||[]).length;if(!a||c(b)>=c(a)){S.games[id]=b;remote('games',b)}}
@@ -318,7 +427,7 @@ function mergeIn(d){Object.assign(S.players,d.players);for(const id in d.players
 
 function vSpiel(){
   const g=active();
-  if(!g){
+  if(!g){const adm=isAdmin();
     const ps=Object.values(S.players).filter(p=>!p.hidden).sort((a,b)=>(b.used||0)-(a.used||0)||a.name.localeCompare(b.name));
     const lf=Object.values(S.games).filter(x=>x.done&&x.fin).sort((a,b)=>(b.ended||0)-(a.ended||0))[0];
     let ban='';
@@ -326,58 +435,73 @@ function vSpiel(){
       ban='<div class="board" style="padding:14px 16px"><div style="font:400 24px/1.1 \'Alfa Slab One\',serif;color:var(--gold)">Partie vorbei!</div>'+
        lf.fin.l.map(id=>'<div style="margin-top:8px;font-size:17px"><b>'+esc(nm(lf,id))+'</b> hat '+(-Bf[id])+' Säcke – Oberarschloch der Partie</div>').join('')+
        lf.fin.w.map(id=>'<div style="margin-top:8px;font-size:17px"><b>'+esc(nm(lf,id))+'</b> hat '+Bf[id]+' Striche gewonnen</div>').join('')+
-       '<div style="font-size:13px;opacity:.8;margin-top:6px">nach '+lf.rounds.length+' Runden</div><div class="btns"><button class="pri" data-again="'+lf.id+'">Nochmal mit denselben</button><button class="sec" data-unfin="'+lf.id+'">'+(lf.fin.x?'Letzten Extra-Sack zurücknehmen':'Letzte Runde korrigieren')+'</button></div><button class="ghost" data-dis="'+lf.id+'" style="color:#f6f0df;padding:0;margin-top:4px">Ausblenden</button></div>'}
-    return ban+(ban?'':hero())+'<h2>Neue Partie</h2><div class="card"><div class="muted" style="font-size:14px;margin-bottom:10px">Spieler in Sitzreihenfolge antippen (2–9).</div><div class="chips">'+
+       '<div style="font-size:13px;opacity:.8;margin-top:6px">nach '+lf.rounds.length+' Runden</div><div class="btns"><button class="pri" data-again="'+lf.id+'">Nochmal mit denselben</button><button class="wa" data-sh="'+lf.id+'">Ergebnis teilen</button>'+(adm?'<button class="sec" data-unfin="'+lf.id+'">'+(lf.fin.x?'Letzten Extra-Sack zurücknehmen':'Letzte Runde korrigieren')+'</button>':'')+'</div><button class="ghost" data-dis="'+lf.id+'" style="color:#f6f0df;padding:0;margin-top:4px">Ausblenden</button></div>'}
+    return '<div class="cols"><div class="a">'+(ban||hero())+'</div><div class="b"><h2>Neue Partie</h2><div class="card"><div class="muted" style="font-size:14px;margin-bottom:10px">Spieler in Sitzreihenfolge antippen (2–9).</div><div class="chips">'+
       (ps.length?ps.map(p=>{const i=sel.indexOf(p.id);return '<button class="chip'+(i>=0?' on':'')+'" data-p="'+p.id+'">'+(i>=0?'<b>'+(i+1)+'</b>':'')+esc(p.name)+(edit?'<span class="x" data-h="'+p.id+'">✕</span>':'')+'</button>'}).join(''):'<span class="muted">Noch keine Spieler – unten hinzufügen.</span>')+
       '</div><form class="row" id="addf"><input id="newn" placeholder="Neuer Spieler" maxlength="24" autocomplete="off" enterkeyhint="done"><button class="sec">Dazu</button></form>'+
       (ps.length?'<button class="ghost" id="edt" style="margin-top:6px">'+(edit?'Fertig':'Spieler aus der Liste entfernen')+'</button>':'')+
       '<div class="btns"><button class="pri" id="go"'+(sel.length<2||sel.length>9?' disabled':'')+'>Partie starten'+(sel.length?' ('+sel.length+')':'')+'</button></div>'+
       (sel.length>9?'<div style="color:var(--red);font-size:14px;margin-top:6px">Maximal 9 Spieler.</div>':'')+'</div>'+
-      '<div class="card rules"><b>Wertung pro Runde</b><ul><li>Erster raus: 2 Striche</li><li>Zweiter raus: 1 Strich (ab 4 Spielern)</li><li>Zweitletzter = Arschloch: 1 Sack (ab 4 Spielern)</li><li>Letzter = Oberarschloch: 2 Säcke</li><li>Alle anderen sind gschloffa: nichts (bei 3 Spielern also der Zweite)</li></ul><b style="display:block;margin-top:8px">Ende der Partie</b><ul><li>Striche und Säcke heben sich auf: 1 Strich streicht 1 Sack</li><li>Wer zuerst '+LIMIT+' Säcke oder '+LIMIT+' Striche hat, beendet die Partie</li><li>Extra-Säcke (abgehoben, vergeben …) zählen dabei mit</li></ul></div>';
+      '</div><div class="c"><div class="card rules"><b>Wertung pro Runde</b><ul><li>Erster raus: 2 Striche</li><li>Zweiter raus: 1 Strich (ab 4 Spielern)</li><li>Zweitletzter = Arschloch: 1 Sack (ab 4 Spielern)</li><li>Letzter = Oberarschloch: 2 Säcke</li><li>Alle anderen sind gschloffa: nichts (bei 3 Spielern also der Zweite)</li></ul><b style="display:block;margin-top:8px">Ende der Partie</b><ul><li>Striche und Säcke heben sich auf: 1 Strich streicht 1 Sack</li><li>Wer zuerst '+LIMIT+' Säcke oder '+LIMIT+' Striche hat, beendet die Partie</li><li>Extra-Säcke (abgehoben, vergeben …) zählen dabei mit</li></ul></div></div></div>';
   }
   const n=g.players.length,B=standing(g),T=totals(g),L=g.limit||LIMIT,last=(g.rounds||[]).at(-1),lastK={};
   if(last)last.forEach((id,i)=>lastK[id]=award(n,i+1));
-  let h='<div class="board"><div class="hd"><span>Runde '+((g.rounds||[]).length+1)+'</span><span>bis '+L+' Säcke oder Striche</span></div>'+
-    g.players.map((id,si)=>{const v=B[id],a=lastK[id];return '<div class="pl'+(isHit(g,id)?' hit':'')+'"><div class="n">'+suit(SK[si%4],'sb')+esc(nm(g,id))+(a?'<span class="tag t-'+a.k+'">'+a.l+'</span>':'')+'</div><div class="sum"><b>'+bal(v)+'</b>'+(v?' · noch '+(L-Math.abs(v)):'')+'</div><div class="marks">'+(marks(T[id].t,T[id].s)||'<span style="opacity:.6;font-size:13px">noch nichts</span>')+(T[id].t&&T[id].t===T[id].s?'<span style="opacity:.7;font-size:13px">ausgeglichen</span>':'')+'</div></div>'}).join('')+(g.players.some(id=>T[id].t&&T[id].s)?'<div class="legend">'+xsack+' Sack durch Strich aufgehoben</div>':'')+'</div>';
+  let h='<div class="cols"><div class="a"><div class="board"><div class="hd"><span>Runde '+((g.rounds||[]).length+1)+'</span><span>bis '+L+' Säcke oder Striche</span></div>'+
+    g.players.map((id,si)=>{const v=B[id],a=lastK[id];return '<div class="pl'+(isHit(g,id)?' hit':'')+'"><div class="n">'+suit(SK[si%4],'sb')+esc(nm(g,id))+(a?'<span class="tag t-'+a.k+'">'+a.l+'</span>':'')+'</div><div class="sum"><b>'+bal(v)+'</b>'+(v?'<span class="no"> · noch '+(L-Math.abs(v))+'</span>':'')+'</div><div class="marks">'+(marks(T[id].t,T[id].s)||'<span style="opacity:.6;font-size:13px">noch nichts</span>')+(T[id].t&&T[id].t===T[id].s?'<span style="opacity:.7;font-size:13px">ausgeglichen</span>':'')+'</div></div>'}).join('')+(g.players.some(id=>T[id].t&&T[id].s)?'<div class="legend">'+xsack+' Sack durch Strich aufgehoben</div>':'')+'</div></div><div class="b">';
   const rest=g.players.filter(id=>!order.includes(id));
   const full=rest.length===1?[...order,rest[0]]:null;
   h+='<div class="card"><b>Wer ist raus?</b> <span class="muted" style="font-size:14px">In der Reihenfolge antippen, in der die Karten weg sind.</span><div class="pick" style="margin-top:10px">'+
     g.players.map((id,si)=>{const i=full?full.indexOf(id):order.indexOf(id),isL=full&&i===n-1,k=SK[si%4];return '<button data-o="'+id+'" class="jc '+(isL?'last':i>=0?'done':'')+'" style="--sc:'+SUIT[k][1]+'" aria-label="'+esc(nm(g,id))+(i>=0?', Platz '+(i+1):'')+'">'+'<span class="pl1">'+(i>=0?ROM[i]:'')+'</span>'+suit(k,'cb t1')+suit(k,'cb t2')+'<span class="gr"></span><span class="oa">Oberarschloch</span><span class="cn">'+esc(nm(g,id))+'</span></button>'}).join('')+'</div>';
   if(full)h+='<div class="prev">'+full.map((id,i)=>{const a=award(n,i+1);return '<div><span>'+(i+1)+'. '+esc(nm(g,id))+'</span><span>'+a.l+(a.t?' · '+a.t+' Str.':'')+(a.s?' · '+a.s+(a.s>1?' Säcke':' Sack'):'')+'</span></div>'}).join('')+'</div>';
-  h+='<div class="btns">'+(order.length?'<button class="sec" id="back">Zurück</button>':'')+'<button class="pri" id="save"'+(full?'':' disabled')+'>Runde speichern</button></div></div>';
+  h+='<div class="btns">'+(order.length?'<button class="sec" id="back">Zurück</button>':'')+'<button class="pri" id="save"'+(full?'':' disabled')+'>Runde speichern</button></div></div></div><div class="c">';
   h+=vExtra(g);
-  h+='<div class="btns">'+((g.rounds||[]).length?'<button class="sec" id="undo">Letzte Runde löschen</button>':'')+'<button class="sec" id="end">Partie beenden</button></div>';
+  h+='<div class="btns">'+((g.rounds||[]).length?'<button class="sec" id="undo">Letzte Runde löschen</button><button class="sec" data-sh="'+g.id+'">Zwischenstand teilen</button>':'')+'<button class="sec" id="end">Partie beenden</button></div></div></div>';
   return h;
 }
 function gameCard(g){
-  const T=totals(g),B=standing(g),d=new Date(g.created),ids=[...g.players].sort((a,b)=>B[b]-B[a]),oa=ids.at(-1);
+  const T=totals(g),B=standing(g),d=new Date(g.created),ids=[...g.players].sort((a,b)=>B[b]-B[a]),ed=mayEdit(g),adm=isAdmin(),sh=(g.rounds||[]).length||extras(g).length?'<button class="sec" data-sh="'+g.id+'">Teilen</button>':'';
   return '<div class="card gm"><div class="top"><b>'+d.toLocaleDateString('de-AT',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+'</b><span class="muted" style="font-size:14px">'+(g.rounds||[]).length+' Runden'+(g.done?'':' · läuft')+'</span></div>'+
    (open===g.id?'<table><tr><th>Spieler</th><th>Stand</th><th>Striche ges.</th><th>Säcke ges.</th></tr>'+ids.map(id=>'<tr><td>'+esc(nm(g,id))+'</td><td><b>'+bal(B[id])+'</b></td><td>'+T[id].t+'</td><td>'+T[id].s+'</td></tr>').join('')+'</table>'+
-     ((g.rounds||[]).length?'<ol class="rl">'+g.rounds.map((r,ri)=>{const k=g.id+':'+ri;return '<li><b>'+(ri+1)+'.</b><span>'+r.map(id=>esc(nm(g,id))).join(' › ')+'</span><button data-dr="'+k+'" class="'+(confirmDel===k?'cf':'')+'" aria-label="Runde '+(ri+1)+' löschen">'+(confirmDel===k?'Löschen?':'✕')+'</button></li>'}).join('')+'</ol>':'')+(extras(g).length?'<h3 style="margin:14px 0 0">Extra-Säcke</h3>'+extraList(g):'')+'<div class="btns">'+(g.done?'<button class="sec" data-re="'+g.id+'">Fortsetzen</button>':'')+'<button class="sec" data-del="'+g.id+'" style="'+(confirmDel===g.id?'background:var(--red);color:#fff':'')+'">'+(confirmDel===g.id?'Wirklich löschen?':'Partie löschen')+'</button></div><button class="ghost" data-op="" style="margin-top:6px;padding:0">Schließen</button>'
-   :'<div class="muted" style="font-size:14px;margin-top:4px">'+g.players.map(id=>esc(nm(g,id))).join(', ')+'</div>'+((g.rounds||[]).length||extras(g).length?(()=>{const top=ids.filter(id=>B[id]===B[ids[0]]),bot=ids.filter(id=>B[id]===B[oa]&&!top.includes(id)),L=x=>x.map(id=>esc(nm(g,id))).join(', ');
-     const win=g.fin&&g.fin.w.length?g.fin.w:top,los=g.fin&&g.fin.l.length?g.fin.l:bot;
-     return '<div class="res"><div><span class="win">'+(g.done?'Sieger':'Vorne')+'</span> <b>'+L(win)+'</b> <span class="muted">'+bal(B[win[0]])+'</span></div>'+(los.length?'<div><span class="los">'+(g.done?'Oberarschloch':'Hinten')+'</span> <b>'+L(los)+'</b> <span class="muted">'+bal(B[los[0]])+'</span></div>':'')+'</div>'})():'')+'<button class="ghost" data-op="'+g.id+'" style="margin-top:4px;padding:0">Details, Runden & Löschen</button>')+'</div>';
+     ((g.rounds||[]).length?'<ol class="rl">'+g.rounds.map((r,ri)=>{const k=g.id+':'+ri;return '<li><b>'+(ri+1)+'.</b><span>'+r.map(id=>esc(nm(g,id))).join(' › ')+'</span>'+(!ed?'':'<button data-dr="'+k+'" class="'+(confirmDel===k?'cf':'')+'" aria-label="Runde '+(ri+1)+' löschen">'+(confirmDel===k?'Löschen?':'✕')+'</button>')+'</li>'}).join('')+'</ol>':'')+(extras(g).length?'<h3 style="margin:14px 0 0">Extra-Säcke</h3>'+extraList(g):'')+'<div class="btns">'+sh+(!adm?'':(g.done?'<button class="sec" data-re="'+g.id+'">Fortsetzen</button>':'')+'<button class="sec" data-del="'+g.id+'" style="'+(confirmDel===g.id?'background:var(--red);color:#fff':'')+'">'+(confirmDel===g.id?'Wirklich löschen?':'Partie löschen')+'</button>')+'</div>'+(adm?'':'<div class="hint" style="margin-top:8px">🔒 '+(g.done?'Abgeschlossen – ändern und löschen kann nur der Tisch-Admin.':'Löschen kann nur der Tisch-Admin.')+'</div>')+'<button class="ghost" data-op="" style="margin-top:6px;padding:0">Schließen</button>'
+   :'<div class="muted" style="font-size:14px;margin-top:4px">'+g.players.map(id=>esc(nm(g,id))).join(', ')+'</div>'+((g.rounds||[]).length||extras(g).length?(()=>{const {w:win,l:los}=ends(g),L=x=>x.map(id=>esc(nm(g,id))).join(', ');
+     return '<div class="res"><div><span class="win">'+(g.done?'Sieger':'Vorne')+'</span> <b>'+L(win)+'</b> <span class="muted">'+bal(B[win[0]])+'</span></div>'+(los.length?'<div><span class="los">'+(g.done?'Oberarschloch':'Hinten')+'</span> <b>'+L(los)+'</b> <span class="muted">'+bal(B[los[0]])+'</span></div>':'')+'</div>'})():'')+'<button class="ghost" data-op="'+g.id+'" style="margin-top:4px;padding:0 12px 0 0">Details'+(ed?' & Bearbeiten':'')+'</button>'+(sh?'<button class="ghost" data-sh="'+g.id+'" style="margin-top:4px">Teilen</button>':''))+'</div>';
 }
 function vPartien(){const gs=gamesSorted().reverse();
-  return '<h2>Partien</h2>'+(gs.length?gs.map(gameCard).join(''):'<div class="card empty muted">Noch keine Partien gespielt.</div>')+
-  vTisch()+'<div class="card"><h3>Daten sichern</h3><div class="muted" style="font-size:14px">Sicherung als Datei – zum Aufheben oder um Daten von einem anderen Gerät zu übernehmen.</div><div class="btns"><button class="sec" id="exp">Exportieren</button><button class="sec" id="impb">Importieren</button></div></div>'}
+  return '<h2>Partien</h2>'+(gs.length?'<div class="list">'+gs.map(gameCard).join('')+'</div>':'<div class="card empty muted">Noch keine Partien gespielt.</div>')+
+  '<div class="card"><h3>Daten sichern</h3><div class="muted" style="font-size:14px">Sicherung als Datei – zum Aufheben oder um Daten von einem anderen Gerät zu übernehmen.</div><div class="btns"><button class="sec" id="exp">Exportieren</button>'+(isAdmin()?'<button class="sec" id="impb">Importieren</button>':'')+'</div></div>'}
 
+function pwForm(){return '<form class="f" id="pwf"><label>Passwort<input id="pwi" type="password" autocomplete="current-password" required></label><button class="pri">Beitreten</button></form>'}
+function admForm(){return '<details id="dadm"><summary>Ich bin Admin an diesem Tisch</summary><form class="f" id="adf"><label>Admin-Code<input id="adi" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="z. B. abcde-fgh23" required></label><button class="sec">Als Admin anmelden</button></form></details>'}
+function vLock(){return '<div class="card"><h2>🔒 '+esc(tname())+'</h2><div class="hint">Dieser Tisch ist mit einem Passwort geschützt. Frag den Tisch-Admin danach.</div>'+pwForm()+admForm()+'</div>'}
+const newPw=(id,l)=>'<label>'+l+'<input id="'+id+'" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="60" placeholder="mind. 6 Zeichen"></label>';
+function createForm(){return '<form class="f" id="cf"><label>Name des Tisches<input id="cn" placeholder="z. B. Jass Wolfurt" maxlength="30" autocomplete="off" value="'+esc(nf)+'" required></label>'+
+  newPw('cp','Passwort <span>(freiwillig – ohne reicht der Tischcode)</span>')+'<button class="pri">Tisch erstellen</button></form><div class="hint" style="margin-top:8px">Du wirst Admin: Alle am Tisch können Runden eintragen, aber nur du kannst abgeschlossene Partien ändern oder löschen.</div>'}
+function joinForm(){return '<form class="row" id="tf"><input id="tc" aria-label="Tischcode" placeholder="Tischcode" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="40"><button class="'+(tisch?'sec':'pri')+'">Beitreten</button></form>'+
+  (nf?'<div style="color:var(--red);font-size:14px;margin-top:8px"><b>Den Tisch „'+esc(nf)+'“ gibt es nicht.</b> Prüf den Code – oder erstelle einen neuen Tisch.</div>':'')}
 function vTisch(){
-  if(!CFG)return '<div class="card"><h3>Gemeinsamer Tisch</h3><div class="muted" style="font-size:14px">Online-Sync ist noch nicht eingerichtet. Dafür in config.js die Firebase-Daten eintragen (siehe README). Bis dahin wird nur auf diesem Handy gespeichert.</div></div>';
+  if(!CFG)return '<h2>Tisch</h2><div class="card hint">Online-Sync ist noch nicht eingerichtet. Dafür in config.js die Firebase-Daten eintragen (siehe README). Bis dahin wird nur auf diesem Handy gespeichert.</div>';
   const R=recent().filter(c=>c!==tisch);
-  const chips=(R.length||tisch)?'<div class="muted" style="font-size:13px;margin:12px 0 6px">'+(tisch?'Wechseln zu':'Zuletzt benutzt')+'</div><div class="chips">'+
+  const chips=(R.length||tisch)?'<div class="card"><h3>'+(tisch?'Tisch wechseln':'Zuletzt benutzt')+'</h3><div class="chips">'+
     R.map(c=>'<button class="chip" data-tw="'+esc(c)+'">'+esc(c)+(tEdit?'<span class="x" data-tx="'+esc(c)+'">✕</span>':'')+'</button>').join('')+
-    (tisch?'<button class="chip" data-tw="">Nur auf diesem Handy</button>':'')+'</div>'+(R.length?'<button class="ghost" id="tedit" style="padding:0;margin-top:6px">'+(tEdit?'Fertig':'Tische aus der Liste entfernen')+'</button>':''):'';
-  const form='<form class="row" id="tf"><input id="tc" placeholder="'+(tisch?'Anderer Tischcode':'Tischcode, z. B. jass-wolfurt-7')+'" autocapitalize="none" autocomplete="off" maxlength="40"><button class="'+(tisch?'sec':'pri')+'">'+(tisch?'Wechseln':'Verbinden')+'</button></form>';
-  if(!tisch)return '<div class="card"><h3>Gemeinsamer Tisch</h3><div class="muted" style="font-size:14px">Alle mit demselben Tischcode sehen dieselben Partien live und können eintragen. Jeder Code ist ein eigener Tisch mit eigener Bestenliste. Der Code ist wie ein Passwort – nur an Mitspieler weitergeben.</div>'+chips+form+'</div>';
-  const L=localData(),n=L?Object.keys(L.games||{}).length:0,api=apiUrl();
-  const apiBox=api?'<details style="margin-top:12px"><summary style="font-size:14px">Live-API für Anzeigen (z. B. Ulanzi)</summary><div class="muted" style="font-size:13px;margin:4px 0 8px">Liefert den aktuellen Spielstand dieses Tisches als JSON.</div><button class="sec" id="apic" style="width:100%;font-size:13px;word-break:break-all;padding:10px;text-align:left">'+esc(api)+'<br><span class="muted">tippen zum Kopieren</span></button></details>':'';
-  return '<div class="card"><h3>Tisch: '+esc(tisch)+'</h3><div class="muted" style="font-size:14px">'+(live?'Verbunden – alle Handys mit diesem Code sehen denselben Stand.':'Gerade offline. Einträge werden gespeichert und hochgeladen, sobald wieder Netz da ist.')+'</div>'+
-    '<div class="btns"><a class="abtn wa" href="https://wa.me/?text='+encodeURIComponent(inviteText())+'" target="_blank" rel="noopener">Per WhatsApp einladen</a><button class="sec" id="qrb">QR-Code zeigen</button><button class="sec" id="cpl">Link kopieren</button></div>'+
-    '<div class="muted" style="font-size:12px;margin-top:6px">Wer die App schon als Icon am iPhone-Homescreen hat: Link öffnet sich in Safari – im Icon dann einfach den Code <b>'+esc(tisch)+'</b> eingeben.</div>'+
-    (n?'<div class="btns"><button class="sec" id="up">'+n+' Partien von diesem Handy übernehmen</button></div>':'')+apiBox+chips+form+'</div>'}
+    (tisch?'<button class="chip" data-tw="">Nur auf diesem Handy</button>':'')+'</div>'+(R.length?'<button class="ghost" id="tedit" style="padding:0;margin-top:6px">'+(tEdit?'Fertig':'Tische aus der Liste entfernen')+'</button>':'')+'</div>':'';
+  const neu='<div class="card"><h3>'+(tisch?'Weiteren Tisch erstellen':'Neuen Tisch erstellen')+'</h3>'+createForm()+'</div>',bei='<div class="card"><h3>'+(tisch?'Anderem Tisch beitreten':'Einem Tisch beitreten')+'</h3><div class="hint">Code vom Mitspieler eingeben oder dessen Einladungslink bzw. QR-Code öffnen.</div>'+joinForm()+'</div>';
+  if(!tisch)return '<h2>Tisch</h2><p class="hint" style="margin:0 0 14px">Gerade speicherst du nur auf diesem Handy. An einem gemeinsamen Tisch sehen alle dieselben Partien live und können mitschreiben. Jeder Tisch hat seine eigene Bestenliste.</p><div class="cols"><div class="a">'+neu+'</div><div class="b">'+bei+chips+'</div></div>';
+  if(locked&&M)return '<div class="cols"><div class="a">'+vLock()+'</div><div class="b">'+chips+bei+neu+'</div></div>';
+  const L=localData(),n=L?Object.keys(L.games||{}).length:0,api=apiUrl(),adm=M&&role==='admin';
+  const apiBox=api?'<details id="dapi"><summary style="font-size:14px">Live-API für Anzeigen (z. B. Ulanzi)</summary><div class="hint" style="margin:4px 0 8px">Liefert den aktuellen Spielstand dieses Tisches als JSON.'+(M&&M.geschuetzt?' Die Adresse ist geheim und ändert sich mit dem Passwort.':'')+'</div><button class="sec" id="apic" style="width:100%;font-size:13px;word-break:break-all;padding:10px;text-align:left">'+esc(api)+'<br><span class="muted">tippen zum Kopieren</span></button></details>':'';
+  const info='<div class="card"><h3 style="font-size:18px">'+esc(tname())+'</h3>'+(M?'<span class="role'+(adm?' adm':'')+'">'+(adm?'Du bist Admin':'Mitspieler')+'</span><span class="role">'+(M.geschuetzt?'🔒 mit Passwort':'ohne Passwort')+'</span>':'<span class="role">offen, ohne Admin</span>')+
+    '<div class="hint">Tischcode: <b>'+esc(tisch)+'</b><br>'+(live?'Verbunden – alle am Tisch sehen denselben Stand.':'Gerade offline. Einträge werden gespeichert und hochgeladen, sobald wieder Netz da ist.')+'</div>'+
+    '<div class="btns"><button class="wa" id="inv">Mitspieler einladen</button><button class="sec" id="qrb">QR-Code zeigen</button><button class="sec" id="cpl">Link kopieren</button></div>'+
+    '<div class="muted" style="font-size:12px;margin-top:6px">Wer die App schon als Icon am iPhone-Homescreen hat: Der Link öffnet sich in Safari – im Icon dann einfach den Tischcode eingeben.</div>'+
+    (n&&isAdmin()?'<div class="btns"><button class="sec" id="up">'+n+(n===1?' Partie':' Partien')+' von diesem Handy übernehmen</button></div>':'')+apiBox+(M&&!adm?admForm():'')+'</div>';
+  const admin=adm?'<div class="card"><h3>Tisch verwalten</h3>'+(acode?'<div class="hint"><b>Admin-Code</b> – bitte aufbewahren. Damit bist du auch auf einem anderen Handy Admin oder machst jemand anderen dazu. Ohne ihn ist der Admin-Zugang weg, wenn die Browserdaten gelöscht werden.</div><div class="acode">'+esc(acode)+'</div><div class="btns" style="margin-top:0"><button class="sec" id="accp">Admin-Code kopieren</button></div>':'<button class="sec" id="acshow" style="width:100%">Admin-Code anzeigen</button>')+
+      '<details id="dpw"><summary>'+(M.geschuetzt?'Passwort ändern oder entfernen':'Passwort festlegen')+'</summary><form class="f" id="npf">'+newPw('npw','Neues Passwort')+'<button class="pri">Passwort speichern</button></form><div class="hint" style="margin-top:8px">Danach müssen alle außer den Admins das neue Passwort eingeben.</div>'+
+      (M.geschuetzt?'<button class="ghost" id="pwoff" style="padding:0">'+(confirmDel==='pwoff'?'Wirklich entfernen? Nochmal tippen':'Passwort entfernen')+'</button>':'')+'</details></div>'
+    :!M?'<div class="card"><h3>Diesen Tisch absichern</h3><div class="hint">Im Moment kann jeder mit dem Code alles ändern und löschen. Übernimm den Tisch als Admin, dann sind abgeschlossene Partien und die Bestenliste geschützt. Alle Partien bleiben erhalten.</div>'+
+      (setup?'<form class="f" id="clf">'+newPw('clp','Passwort <span>(freiwillig)</span>')+'<button class="pri">Admin werden</button></form>':'<div class="btns"><button class="pri" id="cls">Tisch absichern</button></div>')+'</div>':'';
+  return '<h2>Tisch</h2><div class="cols"><div class="a">'+info+'</div><div class="b">'+admin+chips+'</div><div class="c">'+bei+neu+'</div></div>'}
 const inviteLink=()=>location.origin+location.pathname+'#tisch='+encodeURIComponent(tisch);
-const inviteText=()=>'Komm an unseren Scheiss-Paris!-Tisch:\n'+inviteLink()+'\n\nOder in der App unter „Partien“ den Tischcode eingeben: '+tisch;
+const inviteText=()=>'Komm an unseren Scheiss-Paris!-Tisch:\n'+inviteLink()+'\n\nOder in der App unter „Tisch“ den Tischcode eingeben: '+tisch+(M&&M.geschuetzt?'\nDas Passwort bekommst du von mir.':'');
 function showQR(){const m=window.makeQR?window.makeQR(inviteLink()):null;if(!m){toast('QR-Code nicht verfügbar');return}
   const n=m.length,q=3;let d='';m.forEach((r,y)=>r.forEach((v,x)=>{if(v)d+='M'+(x+q)+' '+(y+q)+'h1v1h-1z'}));
   $('qrs').innerHTML='<svg viewBox="0 0 '+(n+2*q)+' '+(n+2*q)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="#0f4d34"/></svg>';
@@ -418,43 +542,51 @@ function vStat(){
   const L=lineups();if(filt!=='all'&&!L.some(l=>l.k===filt))filt='all';
   const sel='<select id="filt" aria-label="Besetzung"><option value="all">Alle Runden, alle Besetzungen</option>'+L.map(l=>'<option value="'+esc(l.k)+'"'+(filt===l.k?' selected':'')+'>'+esc(l.names.join(', '))+' ('+l.c+' Runden)</option>').join('')+'</select>';
   const {rows,recs}=compute();
-  if(!rows.length)return '<h2>Bestenliste</h2><div class="card empty muted">Sobald Runden gespielt sind, steht hier, wer vorne liegt – und wer die Säcke sammelt.</div>';
+  const head='<h2 style="margin-bottom:4px">Bestenliste</h2><div class="hint" style="margin-bottom:12px">'+(tisch?'Nur Partien vom Tisch „'+esc(tname())+'“':'Nur Partien auf diesem Handy')+'</div>';
+  if(!rows.length)return head+'<div class="card empty muted">Sobald Runden gespielt sind, steht hier, wer vorne liegt – und wer die Säcke sammelt.</div>';
   const ok=rows.filter(x=>x.r>=MINR).sort((a,b)=>b.elo-a.elo),prov=rows.filter(x=>x.r<MINR).sort((a,b)=>b.elo-a.elo);
   const li=(x,i)=>{const tr=Math.round(x.elo-x.prev);return '<li><span class="rk">'+(i===null?'–':i+1)+'</span><span><span class="nm">'+esc(x.n)+'</span><span class="sub">'+x.r+' Runden · '+Math.round(100*x.q/x.r)+' % Platzquote</span></span><span class="el">'+Math.round(x.elo)+(tr?'<span class="tr '+(tr>0?'up':'dn')+'">'+(tr>0?'▲ +':'▼ ')+tr+'</span>':'')+'</span></li>'};
   rows.sort((a,b)=>val(b,sortK)-val(a,sortK));
   const d=t=>new Date(t).toLocaleDateString('de-AT',{day:'numeric',month:'short',year:'2-digit'});
-  return '<h2>Bestenliste</h2><div style="margin-bottom:12px">'+sel+'</div>'+
+  return head+'<div style="margin-bottom:12px">'+sel+'</div><div class="cols"><div class="a">'+
    '<div class="card hs">'+(ok.length?'<ol>'+ok.map((x,i)=>li(x,i)).join('')+'</ol>':'<div style="font-size:14px;opacity:.85">Noch niemand hat '+MINR+' Runden gespielt.</div>')+
-   (prov.length?'<div style="font-size:12px;opacity:.75;margin:12px 0 2px">In der Einspielphase (unter '+MINR+' Runden)</div><ol class="prov">'+prov.map(x=>li(x,null)).join('')+'</ol>':'')+'</div>'+
+   (prov.length?'<div style="font-size:12px;opacity:.75;margin:12px 0 2px">In der Einspielphase (unter '+MINR+' Runden)</div><ol class="prov">'+prov.map(x=>li(x,null)).join('')+'</ol>':'')+'</div><button class="wa" id="shst" style="width:100%;margin-bottom:14px">Bestenliste teilen</button></div><div class="b">'+
    '<div class="card"><h3>Rekorde</h3><div class="recs">'+
    '<div class="rec"><div class="v">'+recs.oaStreak[0]+'×</div><div class="l">Oberarschloch in Serie – '+esc(recs.oaStreak[1])+'</div></div>'+
    '<div class="rec"><div class="v">'+recs.winStreak[0]+'×</div><div class="l">Erster in Serie – '+esc(recs.winStreak[1])+'</div></div>'+
    '<div class="rec"><div class="v">'+recs.maxSacks[0]+'</div><div class="l">Säcke auf einmal in einer Partie – '+esc(recs.maxSacks[1])+', '+d(recs.maxSacks[2])+'</div></div>'+
-   '<div class="rec"><div class="v">'+recs.longest[0]+'</div><div class="l">Runden in der längsten Partie, '+d(recs.longest[1])+'</div></div></div></div>'+
+   '<div class="rec"><div class="v">'+recs.longest[0]+'</div><div class="l">Runden in der längsten Partie, '+d(recs.longest[1])+'</div></div></div></div></div></div>'+
    '<div class="scroll"><table class="st"><tr><th>Spieler</th>'+COLS.map(c=>'<th data-k="'+c[0]+'" class="'+(sortK===c[0]?'on':'')+'">'+c[1]+'</th>').join('')+'</tr>'+
    rows.map(x=>'<tr><td>'+esc(x.n)+'</td>'+COLS.map(c=>'<td>'+fmt(x,c[0])+'</td>').join('')+'</tr>').join('')+'</table></div>'+
-   '<details class="card" style="margin-top:14px"><summary>Wie wird gewertet?</summary>'+
+   '<details class="card" id="dwert" style="margin-top:14px"><summary>Wie wird gewertet?</summary>'+
    '<p><b>Wertung</b> (wie beim Schach-Elo): Jeder startet mit '+BASE+'. In jeder Runde zählt jeder Spieler als Sieger gegen alle, die nach ihm rausgekommen sind. Wer einen Starken schlägt, gewinnt viel; wer gegen einen Schwachen verliert, verliert viel. Darum ist die Zahl fair, egal mit wem und wie vielen ihr spielt.</p>'+
    '<p><b>Extra-Säcke</b> zählen zum Spielstand und zu den Säcken gesamt, aber nicht zur Wertung – die misst nur die Platzierungen.</p>'+
    '<p><b>Platz-%</b>: 100 % heißt immer Erster, 0 % immer Letzter – unabhängig von der Spielerzahl.</p>'+
    '<p><b>Pech</b>: wie oft jemand Oberarschloch war, im Vergleich zum Zufall (bei 4 Spielern jede 4. Runde). 1,0× ist Durchschnitt, 2,0× doppelt so oft.</p>'+
-   '<p>In die Rangliste kommt man ab '+MINR+' Runden. Mit der Besetzung oben kannst du nur die Runden einer bestimmten Spielerrunde auswerten.</p></details>';
+   '<p>Jeder Tisch hat seine eigene Bestenliste. Wer später dazukommt, startet mit '+BASE+'; frühere Partien der anderen ändern sich dadurch nicht. In die Rangliste kommt man ab '+MINR+' Runden. Mit der Besetzung oben kannst du nur die Runden einer bestimmten Spielerrunde auswerten.</p></details>';
 }
 function render(){
-  const inp=$('newn'),v=inp?inp.value:'',foc=document.activeElement===inp;
-  for(const t of ['spiel','partien','stat'])$('v-'+t).hidden=t!==tab;
+  /* Eingaben und aufgeklappte Bereiche überleben das Neuzeichnen (Live-Updates kommen jederzeit) */
+  const keep={},ae=document.activeElement,foc=ae&&ae.id,op=[];
+  document.querySelectorAll('main input[id]').forEach(e=>keep[e.id]=[e.value,e.selectionStart,e.selectionEnd]);
+  document.querySelectorAll('main details[id][open]').forEach(e=>op.push(e.id));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
-  if(tab==='spiel')$('v-spiel').innerHTML=vSpiel();
-  if(tab==='partien')$('v-partien').innerHTML=vPartien();
-  if(tab==='stat')$('v-stat').innerHTML=vStat();
-  const n2=$('newn');if(n2){n2.value=v;if(foc)n2.focus()}
+  const V={spiel:vSpiel,partien:vPartien,stat:vStat,tisch:vTisch};
+  for(const t in V){const v=$('v-'+t);v.hidden=t!==tab;v.innerHTML=t!==tab?'':locked&&M&&t!=='tisch'?vLock():V[t]()}
+  op.forEach(id=>{const e=$(id);if(e)e.open=true});
+  for(const id in keep){const e=$(id);if(!e)continue;if(keep[id][0])e.value=keep[id][0];if(foc===id){e.focus({preventScroll:true});try{e.setSelectionRange(keep[id][1],keep[id][2])}catch(_){}}}
 }
-$('sync').addEventListener('click',()=>{if(tisch){tab='partien';render();setTimeout(()=>{const c=document.querySelector('#tf');c&&c.scrollIntoView({behavior:'smooth',block:'center'})},50)}});
+$('sync').addEventListener('click',()=>{tab='tisch';confirmDel=null;render();$m().scrollTo(0,0)});
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;confirmDel=null;render();$m().scrollTo(0,0)}});
 document.addEventListener('change',e=>{if(e.target.id==='filt'){filt=e.target.value;render()}});
 document.addEventListener('submit',e=>{e.preventDefault();
-  if(e.target.id==='tf'){const c=$('tc').value.trim().toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'');
-    if(c.length<6){toast('Mindestens 6 Zeichen (a–z, 0–9, -)');return}switchTo(c);return}
+  const id=e.target.id,val=x=>$(x).value.trim(),badPw=p=>p&&p.length<6&&(toast('Passwort: mindestens 6 Zeichen'),true);
+  if(id==='tf'){const c=slug(val('tc'));if(c.length<6){toast('Der Tischcode hat mindestens 6 Zeichen');return}nf='';if(recent().includes(c)){switchTo(c);return}run(()=>join(c));return}
+  if(id==='cf'){const n=val('cn'),p=val('cp');if(!n||badPw(p))return;toast('Tisch wird erstellt …');run(async()=>{const c=(slug(n).slice(0,30).replace(/-+$/,'')||'tisch')+'-'+rnd(5);await claim(c,n,p);switchTo(c)});return}
+  if(id==='clf'){const p=val('clp');if(badPw(p))return;run(async()=>{acode=await claim(tisch,tisch,p);setup=false;if(p)await unpub(tisch);render();toast('Du bist jetzt Tisch-Admin')});return}
+  if(id==='pwf'){const p=val('pwi');if(p)run(async()=>enter('member',await pwHash(p,tisch)));return}
+  if(id==='adf'){const c=val('adi').toLowerCase();if(c)run(()=>enter('admin',c));return}
+  if(id==='npf'){const p=val('npw');if(!p){toast('Bitte ein Passwort eingeben');return}if(badPw(p))return;run(async()=>{await setPw(p);$('npw')&&($('npw').value='');toast('Passwort gespeichert')});return}
   if(e.target.id!=='addf')return;const v=$('newn').value.trim();if(!v)return;
   const ex=Object.values(S.players).find(p=>p.name.toLowerCase()===v.toLowerCase());$('newn').value='';
   if(ex){if(!sel.includes(ex.id))sel.push(ex.id);putPlayer({...ex,hidden:false});return}
@@ -478,6 +610,13 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(b=t.closest('[data-tx]')){e.stopPropagation();const c=b.dataset.tx;setRecent(recent().filter(x=>x!==c));render();return}
   if(b=t.closest('[data-tw]')){if(tEdit)return;switchTo(b.dataset.tw||null);return}
   if(t.id==='tedit'){tEdit=!tEdit;render();return}
+  if(b=t.closest('[data-sh]')){const x=S.games[b.dataset.sh];if(x)share(gameText(x));return}
+  if(t.id==='shst'){share(statText());return}
+  if(t.id==='inv'){share(inviteText());return}
+  if(t.id==='cls'){setup=true;render();$('clp').focus();return}
+  if(t.id==='accp'){(navigator.clipboard?navigator.clipboard.writeText(acode):Promise.reject()).then(()=>toast('Admin-Code kopiert'),()=>toast(acode));return}
+  if(t.id==='acshow'){run(async()=>{if(!fb)throw{code:'unavailable'};acode=(await fb.F.getDocFromServer(tref(fb,tisch,'geheim/config'))).data().admin;render()});return}
+  if(t.id==='pwoff'){if(confirmDel!=='pwoff'){confirmDel='pwoff';render();return}confirmDel=null;run(async()=>{await setPw('');toast('Passwort entfernt')});return}
   if(t.id==='qrb'){showQR();return}
   if(t.id==='qrx'||t.id==='qrm'){$('qrm').hidden=true;return}
   if(t.closest('#apic')){navigator.clipboard&&navigator.clipboard.writeText(apiUrl()).then(()=>toast('API-Link kopiert'),()=>toast(apiUrl()));return}
@@ -506,6 +645,7 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(b=t.closest('[data-re]')){const a=active();if(a&&a.id!==b.dataset.re)putGame({...a,done:true});putGame({...S.games[b.dataset.re],done:false});tab='spiel';render();return}
   if(b=t.closest('th[data-k]')){sortK=b.dataset.k;render()}
 });
+if(tisch)try{const c=JSON.parse(sessionStorage.getItem('sp.created')||'null');sessionStorage.removeItem('sp.created');if(c&&c[0]===tisch){acode=c[1];tab='tisch';setTimeout(()=>toast('Tisch erstellt – lade jetzt deine Mitspieler ein'),400)}}catch(e){}
 render();syncUI();connect();
 try{const j=sessionStorage.getItem('sp.joined');if(j&&j===tisch){sessionStorage.removeItem('sp.joined');setTimeout(()=>toast('Willkommen am Tisch '+j+'!'),400)}}catch(e){}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

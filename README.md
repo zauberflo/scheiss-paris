@@ -21,12 +21,32 @@ Läuft im Handy-Browser, lässt sich auf den Home-Bildschirm legen und funktioni
 5. Firebase zeigt einen Block `const firebaseConfig = { apiKey: ..., ... }`.
    Die Werte in `config.js` übernehmen, sodass dort steht: `window.FIREBASE_CONFIG = { apiKey: "...", ... };`
 6. Die geänderte `config.js` auf GitHub hochladen (überschreibt die alte).
-7. In der App: **Partien → Gemeinsamer Tisch** → Tischcode eingeben (mind. 6 Zeichen) → Verbinden.
-   Alle Mitspieler geben denselben Code ein. Mit „… Partien von diesem Handy übernehmen“ kommen bisherige Partien dazu.
+7. Links **Build → Authentication → Los geht's → Sign-in method → Anonym** → aktivieren → Speichern.
+   (Niemand muss sich registrieren. Die App bekommt so nur eine Geräte-Kennung, damit Admin und Passwort funktionieren.)
 
-Hinweis: Die Werte in `config.js` dürfen öffentlich sein, das ist bei Firebase so vorgesehen.
-Geschützt wird über die Regeln: Nur wer den Tischcode kennt, sieht und ändert die Partien.
-Den Code also wie ein Passwort behandeln. Der Gratistarif (Spark) reicht für Spielrunden locker.
+### Tische
+
+Alles rund um Tische liegt im Reiter **Tisch** (auch oben rechts antippbar).
+
+- **Neuen Tisch erstellen:** Name eingeben, auf Wunsch ein Passwort (mind. 6 Zeichen). Der Tischcode wird automatisch erzeugt.
+  Wer den Tisch erstellt, ist Admin und bekommt einen **Admin-Code** – bitte aufbewahren.
+- **Beitreten:** Tischcode eingeben oder Einladungslink/QR-Code öffnen, bei geschützten Tischen dazu das Passwort.
+- **Bestehenden Tisch absichern:** Tisch öffnen → „Tisch absichern“. Alle Partien bleiben erhalten.
+  Wer das zuerst macht, wird Admin – also möglichst bald selbst erledigen.
+
+| | Mitspieler | Admin |
+|---|---|---|
+| Spieler hinzufügen, Partie starten, Runden und Extra-Säcke eintragen | ja | ja |
+| Laufende Partie korrigieren (letzte Runde löschen, beenden) | ja | ja |
+| Abgeschlossene Partie ändern, fortsetzen oder löschen | nein | ja |
+| Partien importieren, Passwort ändern | nein | ja |
+
+Der **Admin-Code** macht jedes Gerät zum Admin (Tisch → „Ich bin Admin an diesem Tisch“). Nötig z. B. bei neuem Handy,
+gelöschten Browserdaten oder wenn man von Safari auf das Homescreen-Icon wechselt – das sind für das iPhone zwei getrennte Apps.
+Geht er verloren, hilft nur die Firebase-Konsole (`tische/<code>/geheim/config`).
+
+Die Werte in `config.js` dürfen öffentlich sein, das ist bei Firebase so vorgesehen. Geschützt wird über `firestore.rules`.
+Tische ohne Admin (von früher) funktionieren weiter: Dort kann jeder mit dem Code alles ändern.
 
 ## 3. Live-API für Anzeigen (Ulanzi / AWTRIX)
 
@@ -38,7 +58,7 @@ Wie bei der Carrom-App wird der aktuelle Spielstand jedes Tisches als einfaches 
 3. Oben steht die Datenbank-URL, z. B. `https://scheiss-paris-default-rtdb.europe-west1.firebasedatabase.app`.
    Sie ist in `config.js` als `databaseURL` schon eingetragen – nur anpassen, falls sie anders lautet.
 
-Endpunkt pro Tisch (in der App unter Partien → „Live-API für Anzeigen“, tippen zum Kopieren):
+Endpunkt pro Tisch (in der App unter Tisch → „Live-API für Anzeigen“, tippen zum Kopieren):
 
     https://scheiss-paris-default-rtdb.europe-west1.firebasedatabase.app/live_api/<tischcode>.json
 
@@ -73,7 +93,14 @@ Inhalt (Beispiel):
         content_type: application/json
         payload: "{{ state_attr('sensor.scheiss_paris','awtrix') | tojson }}"
 
-Lesen darf jeder, der den Tischcode kennt; eine Liste aller Tische lässt sich nicht abrufen.
+Lesen darf jeder, der den Tischcode kennt. Bei Tischen mit Passwort steht statt des Tischcodes ein geheimer Schlüssel in der
+Adresse, der sich mit jedem Passwortwechsel ändert (dann in der Anzeige neu eintragen). Eine Liste aller Tische lässt sich nicht abrufen.
+
+## Displays
+
+Das Layout richtet sich nach der Fenstergröße, nicht nach dem Gerät: eine Spalte am Handy, kompakter auf kleinen Displays
+(iPhone Duo zugeklappt, Flip-Außendisplay), zwei Spalten ab 640 px (Duo und Fold aufgeklappt, Querformat, Tablet).
+Meldet der Browser den Falz (Chrome ab 138), liegen die Spalten genau links und rechts davon.
 
 ## Extra-Säcke
 
@@ -87,5 +114,5 @@ Sie zählen zum Spielstand und können die Partie beenden, ändern aber die Elo-
 
 ## Updates
 
-Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v18'` hochzählen,
+Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v19'` hochzählen,
 damit die Handys die neue Version laden.

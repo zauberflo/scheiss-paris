@@ -1,5 +1,5 @@
 // Offline-Cache. Nach Änderungen an der App die Versionsnummer erhöhen.
-const C = 'scheiss-paris-v18';
+const C = 'scheiss-paris-v19';
 const FILES = ['./', 'index.html', 'config.js', 'qrcode.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon-32.png'];
 
@@ -12,6 +12,8 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  // Datenbank und Anmeldung nie zwischenspeichern (kümmert sich Firebase selbst drum).
+  if (/(firestore|identitytoolkit|securetoken)\.googleapis\.com$|\.firebasedatabase\.app$|\.firebaseio\.com$/.test(new URL(e.request.url).hostname)) return;
   // Netz zuerst (damit Updates ankommen), sonst aus dem Cache – so läuft die App auch ohne Empfang.
   e.respondWith(
     fetch(e.request).then(r => {
