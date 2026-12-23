@@ -101,6 +101,8 @@ Adresse, der sich mit jedem Passwortwechsel ändert (dann in der Anzeige neu ein
 Das Layout richtet sich nach der Fenstergröße, nicht nach dem Gerät: eine Spalte am Handy, kompakter auf kleinen Displays
 (iPhone Duo zugeklappt, Flip-Außendisplay), zwei Spalten ab 640 px (Duo und Fold aufgeklappt, Querformat, Tablet).
 Meldet der Browser den Falz (Chrome ab 138), liegen die Spalten genau links und rechts davon.
+Meldet iOS seitlich eine Systemleiste mit Uhr und Akku (iPhone Duo, App vom Home-Bildschirm, iOS 27.1), sitzt die Navigation in
+dieser Leiste. Unter iOS 27.2 und in Safari meldet iOS keine Leiste, dort bleibt die Navigation an ihrem normalen Platz.
 
 ## Extra-Säcke
 
@@ -114,5 +116,5 @@ Sie zählen zum Spielstand und können die Partie beenden, ändern aber die Elo-
 
 ## Updates
 
-Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v19'` hochzählen,
+Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v20'` hochzählen,
 damit die Handys die neue Version laden.
