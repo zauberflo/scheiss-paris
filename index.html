@@ -42,7 +42,9 @@ header h1{font:400 26px/1.05 "Alfa Slab One",Georgia,serif;margin:0;flex:1;lette
 header h1 span{color:var(--gold)}
 main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px max(14px,var(--r),calc((100% - 612px)/2)) 28px max(14px,var(--l),calc((100% - 612px)/2))}
 nav{flex:none;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:0 var(--r) env(safe-area-inset-bottom) var(--l);z-index:5}
-nav button{background:none;color:var(--mute);border-radius:0;min-height:58px;font-size:14px;padding:0 4px}
+nav button{background:none;color:var(--mute);border-radius:0;min-height:60px;font-size:13px;line-height:1.2;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+nav svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav .fl{fill:currentColor;stroke:none}
 nav button.on{color:var(--red);box-shadow:inset 0 3px 0 var(--red)}
 h2{font:400 22px/1.1 "Alfa Slab One",Georgia,serif;margin:6px 0 12px}
 h3{font-size:15px;margin:0 0 8px}
@@ -181,7 +183,7 @@ details p{font-size:14px;margin:6px 0}
 /* Kleine Displays: Duo zugeklappt, Flip-Außendisplay, iPhone SE */
 @media (max-height:620px) and (max-width:639px){
  header{padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:8px}header img{width:28px;height:28px}header h1{font-size:20px}
- nav button{min-height:48px;font-size:13px}main{padding-top:10px}.hero{max-width:230px}.pl{padding:7px 0}}
+ nav button{min-height:50px;font-size:12px;gap:2px}nav svg{width:22px;height:22px}main{padding-top:10px}.hero{max-width:230px}.pl{padding:7px 0}}
 @media (max-width:359px){header{gap:8px}header h1{font-size:18px}nav button{font-size:12px}.pick{gap:8px}.pick:has(.jc){grid-template-columns:repeat(3,1fr)}}
 /* Aufgeklappt, quer, Tablet: zwei Spalten */
 @media (min-width:640px){
@@ -213,10 +215,10 @@ details p{font-size:14px;margin:6px 0}
 [data-rail] #toast{bottom:calc(20px + env(safe-area-inset-bottom))}
 </style>
 <nav>
-<button data-t="spiel" class="on">Spiel</button>
-<button data-t="partien">Partien</button>
-<button data-t="stat">Bestenliste</button>
-<button data-t="tisch">Tisch</button>
+<button data-t="spiel" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 18.6l-1.7.5a2 2 0 0 1-2.5-1.4L1.9 8.6a2 2 0 0 1 1.4-2.5l5-1.3"/><rect x="10" y="3" width="12" height="18" rx="2"/><path class="fl" d="M16 15.6c-2.2-1.7-3.6-2.9-3.6-4.5a1.9 1.9 0 0 1 3.6-.9 1.9 1.9 0 0 1 3.6.9c0 1.6-1.4 2.8-3.6 4.5z"/></svg>Spiel</button>
+<button data-t="partien"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M9.7 4v16M14.3 4v16M19 4v16M2 17L22 7"/></svg>Partien</button>
+<button data-t="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v1.5A3.5 3.5 0 0 0 7 10M17 5h4v1.5A3.5 3.5 0 0 1 17 10M12 14v4M7.5 21h9M9.5 21a2.5 3 0 0 1 5 0"/></svg>Bestenliste</button>
+<button data-t="tisch"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="8" rx="10" ry="4"/><path d="M12 12v8M7 21c0-1.5 2-2.5 5-2.5s5 1 5 2.5"/></svg>Tisch</button>
 </nav>
 <div id="probe"><i></i><i></i></div>
 <script>
