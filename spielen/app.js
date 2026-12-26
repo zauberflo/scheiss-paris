@@ -92,7 +92,7 @@ function vTable(g) {
     : auto && t === m ? 'Der Computer spielt für dich.' : nm(g, t) + (g.pl[t].bot ? ' überlegt …' : g.pl[t].auto ? ': Der Computer springt ein …' : ' ist dran.');
   const can = my && sel.length && E.legal(d, sel), o = d.out.indexOf(m);
   return '<div class="table"><div class="opps' + (opps.length > 4 ? ' many' : '') + '">' + opps.map(p => vOpp(g, p)).join('') + '</div>' +
-    '<div class="mid">' + (d.top ? '<div class="pile' + (d.top.p === m ? ' mine' : '') + '" role="img" aria-label="Auf dem Tisch: ' + legt(d.top.cards) + '">' + d.top.cards.map(cardSvg).join('') + '</div><div>' + satz(g, d.top.p, 'legst', 'legt') + ' ' + legt(d.top.cards) + '</div>' : '<div class="leer"></div>') + '<div class="msg" aria-live="polite">' + msg + '</div>' +
+    '<div class="mid">' + (d.top ? '<div class="pile' + (d.top.p === m ? ' mine' : '') + '" data-liegt="' + g.rounds.length + ':' + d.top.cards + '" role="img" aria-label="Auf dem Tisch: ' + legt(d.top.cards) + '">' + d.top.cards.map(cardSvg).join('') + '</div><div>' + satz(g, d.top.p, 'legst', 'legt') + ' ' + legt(d.top.cards) + '</div>' : '<div class="leer"></div>') + '<div class="msg" aria-live="polite">' + msg + '</div>' +
     (O && wartet && idle() > SKIP ? '<button class="sec" data-a="skip">Computer für ' + nm(g, t) + ' spielen lassen</button>' : '') + '</div>' +
     '<div class="me"><div class="mehd"><b>Deine Karten</b><span>' + (o >= 0 ? 'Du bist ' + (o + 1) + '.' : d.hands[m].length + (d.hands[m].length === 1 ? ' Karte' : ' Karten')) + '</span></div>' + vHand(g) +
     '<div class="act">' + (d.over ? '<button class="pri one" data-a="erg">Ergebnis ansehen</button>'
@@ -120,10 +120,20 @@ function vBlatt(g) {
     : (O && !over ? '<button class="sec" data-a="zurueck">Zur Übersicht</button>' : '') + '<button class="sec" data-a="' + (sure ? O ? 'raus' : 'ende' : 'sure') + '">' + (sure ? O ? 'Wirklich verlassen?' : 'Wirklich beenden?' : O ? 'Tisch verlassen' : 'Partie beenden') + '</button>' +
       (over ? '<button class="pri" data-a="weiter">Nächste Runde</button>' : '<button class="pri" data-a="zu">Weiterspielen</button>')) + '</div>' + (O && sure ? '<p class="hint">Der Computer spielt dann für dich fertig.</p>' : '');
 }
+/* Ändert nur, was sich geändert hat. Sonst liefe die Lege-Animation auch dann neu, wenn jemand bloß passt. */
+function angleichen(alt, neu) {
+  if (alt.isEqualNode(neu)) return;
+  if (alt.nodeName !== neu.nodeName || alt.childNodes.length !== neu.childNodes.length || alt.dataset?.c !== neu.dataset?.c || alt.dataset?.liegt !== neu.dataset?.liegt) return alt.replaceWith(neu);
+  if (alt.nodeType === 3) { alt.data = neu.data; return; }
+  for (const { name } of [...alt.attributes]) if (!neu.hasAttribute(name)) alt.removeAttribute(name);
+  for (const { name, value } of neu.attributes) if (alt.getAttribute(name) !== value) alt.setAttribute(name, value);
+  const N = [...neu.childNodes]; [...alt.childNodes].forEach((k, i) => angleichen(k, N[i]));
+}
 function render() {
   const g = cur(), foc = document.activeElement?.dataset?.c, id = document.activeElement?.id, keep = ['name', 'code'].map(k => [k, $(k)?.value]), top = main.scrollTop, tisch = g && (!O || g.started);
   $('stand').hidden = !tisch;
-  main.innerHTML = tisch ? vTable(g) : O ? vLobby(g) : S.mode === 'online' ? vOnline() : vSetup();
+  if (tisch && main.querySelector('.table')) { const t = document.createElement('template'); t.innerHTML = vTable(g); angleichen(main.firstElementChild, t.content.firstElementChild); }
+  else main.innerHTML = tisch ? vTable(g) : O ? vLobby(g) : S.mode === 'online' ? vOnline() : vSetup();
   if (!tisch) { main.scrollTop = top; keep.forEach(([k, v]) => { if (v && $(k)) $(k).value = v; }); if (id && $(id)) $(id).focus({ preventScroll: true }); }
   if (foc) main.querySelector('[data-c="' + foc + '"]')?.focus({ preventScroll: true });
   if (blatt.open) tisch ? blatt.innerHTML = vBlatt(g) : blatt.close();
