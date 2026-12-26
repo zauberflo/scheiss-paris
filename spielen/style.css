@@ -61,14 +61,23 @@ li{margin:4px 0}
 .backs svg{width:17px;margin-left:-10px;flex:none}
 .backs i{font:400 17px/1 var(--slab);margin-left:5px}
 .said{min-height:17px;color:#ffe08a;font-weight:600}
-.mid{flex:1 1 0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
-.pile{display:flex;justify-content:center;--pw:min(var(--cw)*1.250,15dvh,23vw)}
+/* Die Mitte bekommt, was über der eigenen Hand frei bleibt. Die Karten dort richten sich nach diesem Platz, sonst verdecken sie die Schrift über der Hand. */
+.mid{flex:1 1 0;min-height:0;text-align:center;container-type:size}
+.mw{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;--text:76px}
+.mw:has(.sec){--text:128px}
+.pile{display:flex;justify-content:center;--pw:clamp(24px,(100cqh - var(--text))/1.57,min(var(--cw)*1.250,15dvh,23vw))}
 .pile svg{width:var(--pw);display:block;filter:drop-shadow(0 3px 5px #0005);animation:leg .22s ease-out}
 .pile svg+svg{margin-left:calc(var(--pw)*-.42)}
 @keyframes leg{from{transform:translateY(-18px) scale(1.080);opacity:0}}
 .pile.mine svg{animation-name:legm}@keyframes legm{from{transform:translateY(40px);opacity:0}}
-.tausch .mid>div{display:grid;gap:8px}
-.leer{width:calc(var(--cw)*1.100);aspect-ratio:100/156;max-height:18dvh;border:2px dashed #ffffff45;border-radius:10px}
+@container (max-height:165px) and (min-width:250px){.mw{display:grid;grid-template-columns:auto minmax(0,auto);align-content:center;gap:2px 14px;text-align:left}.mw .pile,.mw .leer{grid-row:1/span 3}.mw .pile{--pw:clamp(24px,(100cqh - 10px)/1.57,min(var(--cw)*1.250,18cqw))}.mw{font-size:14px;line-height:1.3}.mw .msg{font-size:14px;line-height:1.3}.mw .sec{justify-self:start;font-size:14px;line-height:1.2;padding:0 10px}}
+/* Kartentausch */
+.tw{height:100%;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:8px}.tausch h2{margin:0}
+.tw>div{display:grid;gap:4px}.tw>div>div:first-child{line-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tausch .pile{--pw:clamp(24px,(100cqh - 104px)/3.14,min(var(--cw)*1.250,23vw))}
+@container (min-aspect-ratio:13/10){.tw{grid-template-columns:repeat(2,minmax(0,1fr))}.tw h2{grid-column:1/-1}.tausch .pile{--pw:clamp(24px,(100cqh - 64px)/1.57,min(var(--cw)*1.400,18cqw))}}
+@container (min-aspect-ratio:13/10) and (max-height:150px){.tw h2{display:none}.tausch .pile{--pw:clamp(24px,(100cqh - 30px)/1.57,min(var(--cw)*1.250,18cqw))}}
+.leer{width:calc(var(--cw)*1.100);aspect-ratio:100/156;max-height:min(18dvh,100cqh - 40px);border:2px dashed #ffffff45;border-radius:10px}
 .msg{font-size:15px;min-height:23px;line-height:1.5}
 .msg b{color:#ffe08a}
 .me{flex:none}
@@ -102,6 +111,8 @@ dialog#blatt{border:0;margin:auto;padding:18px;width:min(440px,calc(100vw - 28px
 .t-oa{background:var(--red)}.t-a{background:#a8500f}.t-w{background:var(--gold);color:#1d1a14}.t-z{background:#f6f0df;color:#0f4d34}
 svg.ty{height:24px;stroke:#fff;stroke-width:3.4;stroke-linecap:round;fill:none}
 svg.sk{width:19px;height:21px;fill:#e2b277}svg.sk.x{fill:#e2b27766}svg.sk .xs{stroke:#fff;stroke-width:3.4;stroke-linecap:round}
+.sieger{display:grid;justify-items:center;text-align:center;margin:0 0 14px}.sieger svg{width:58px;height:44px}.sieger b{font:400 28px/1.15 var(--slab);overflow-wrap:anywhere;max-width:100%}.sieger span{font-size:14px;color:var(--mute)}
+.board li.ich .n{color:#ffe08a}.board .platzz{font:400 18px var(--slab);margin-right:8px}
 .xg{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;margin-right:6px}.leise{opacity:.75;font-size:13px}
 .board .legende{display:flex;align-items:center;gap:6px;font-size:12px;opacity:.8}
 
@@ -111,9 +122,11 @@ svg.sk{width:19px;height:21px;fill:#e2b277}svg.sk.x{fill:#e2b27766}svg.sk .xs{st
  header{padding-top:calc(env(safe-area-inset-top) + 2px);padding-bottom:2px}header h1{font-size:18px}header img{width:26px;height:26px}
  .table{--cw:clamp(44px,min(9vw,17dvh),80px);display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);gap:0 10px;padding-top:4px}
  .opps{align-content:center}.many .opp{padding:2px 4px}.me{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:0 10px;align-items:end}.me .mehd{grid-column:1/-1;padding-bottom:0}.me .hands{grid-row:2}.act{grid-template-columns:1fr;margin:0;width:100%}.act .one{grid-column:auto}
- .pile{--pw:min(var(--cw)*1.100,22dvh)}.hand{padding-top:12px}.leer{max-height:24dvh}
- .tausch .mid{grid-column:1/-1;flex-direction:row;gap:36px}.tausch h2{margin:0}}
+ .hand{padding-top:12px}.leer{max-height:24dvh}
+ .tausch .mid{grid-column:1/-1}}
 @media (min-width:800px) and (min-height:561px){.table{--cw:clamp(60px,min(10vw,12dvh),110px)}.hand+.hand{margin-top:calc(var(--cw)*-.5)}}
 @media (min-width:640px){.setup{padding-left:max(18px,calc((100% - 900px)/2));padding-right:max(18px,calc((100% - 900px)/2))}.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start}}
+/* Endergebnis nebeneinander, wenn es breit, aber niedrig ist (Duo offen, Handy quer) */
+@media (min-width:640px) and (max-height:720px){#blatt:has(.sieger){width:min(760px,calc(100vw - 28px - var(--l) - var(--r)))}#blatt:has(.sieger)[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.150fr);grid-template-rows:auto auto auto auto 1fr;gap:0 18px}#blatt:has(.sieger)>*{grid-column:1}#blatt:has(.sieger)>.board{grid-column:2;grid-row:1/span 9;align-self:start}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:359px){header h1{font-size:17px}header{gap:8px}}

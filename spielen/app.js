@@ -11,7 +11,8 @@ document.body.insertAdjacentHTML('afterbegin', sprite());
    S.tables = Online-Tische dieses Handys {code, token, info, st} */
 const KEY = 'paris.spielen.v1', S = { mode: 'allein', name: '', bots: [2, 2], bilanz: { n: 0, w: 0, oa: 0 }, g: null, tables: [], ...read(KEY, {}) };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { toast('Speichern fehlgeschlagen!'); } };
-let sel = [], timer = 0, sure = false, busy = false, code = '', raeumen = false;   /* raeumen = „Tische entfernen“ ist offen */
+let sel = [], timer = 0, sure = false, busy = false, code = '', raeumen = false, schluss = null;   /* schluss = Ende der vorigen Partie, wenn am Tisch schon jemand „Nochmal“ getippt hat; raeumen = „Tische entfernen“ ist offen */
+let ichWars = false;   /* ich selbst habe „Nochmal“ getippt */
 let O = null;   /* offener Online-Tisch: Antwort des Dienstes, dazu at = Zeitpunkt der Antwort */
 if (window.EINLADUNG) { code = window.EINLADUNG; S.mode = 'online'; history.replaceState(null, '', location.pathname); }
 
@@ -58,9 +59,11 @@ function vLobby(g) {
       '<div class="btns"><button class="pri" data-a="ostart"' + (g.pl.length < 2 ? ' disabled' : '') + '>Partie starten</button></div>' + (g.pl.length < 2 ? '<p class="hint">Es fehlt noch jemand am Tisch.</p>' : '')
       : '<p class="hint">' + nm(g, O.host) + ' startet die Partie.</p>') + '</div></div><div class="btns"><button class="sec" data-a="zurueck">Zur Übersicht</button><button class="sec" data-a="' + (sure ? 'raus' : 'sure') + '">' + (sure ? 'Wirklich verlassen?' : 'Tisch verlassen') + '</button></div>' + letzte(g) + '</div>';
 }
-const letzte = g => g.last ? '<div class="card"><h3>Letzte Partie</h3>' + g.last.map(x => '<div class="platz"><b>' + esc(x.name) + '</b><span></span>' + bal(x.v) + '</div>').join('') + '</div>' : '';
+const letzte = g => g.last ? '<h3>Letzte Partie</h3>' + endstand(g.last.map(x => ({ ...x, ich: x.name === g.pl[me()].name, m: marks(Math.max(x.v, 0), Math.max(-x.v, 0)) }))) : '';
 const REGELN = '<div class="card"><h3>So geht es</h3><ul><li>Alle 36 Karten werden verteilt. In der ersten Runde beginnt, wer den Weli hat. Zu fünft legt er ihn weg, damit alle gleich viele haben.</li><li>Du spielst eine Karte oder mehrere gleiche aus, etwa drei Sechser.</li><li>Wer geben will, braucht gleich viele gleiche Karten, die höher sind, also mindestens drei Siebner.</li><li>Reihenfolge: 6, 7, 8, 9, 10, Unter, Ober, König, Ass.</li><li>Passen geht immer. Kommst du nochmal dran, darfst du wieder geben.</li><li>Passen alle anderen, spielst du neu aus. Stiche zählen nichts.</li><li>Wer zuerst keine Karten mehr hat, gewinnt die Runde: 2 Striche. Der Zweite bekommt 1 Strich, das Arschloch 1 Sack, das Oberarschloch 2 Säcke. Alle anderen sind gschloffa. Zu zweit und zu dritt gibt es nur Erster und Oberarschloch.</li><li>Vor der nächsten Runde gibt der Letzte dem Ersten seine zwei besten Karten und bekommt dessen zwei schlechteste. Ab vier Spielern tauschen auch der Zweitletzte und der Zweite je eine Karte. Dann beginnt das Oberarschloch.</li><li>Striche und Säcke heben sich auf. Schluss ist, wenn jemand ' + E.LIMIT + ' Striche oder ' + E.LIMIT + ' Säcke hat.</li></ul></div>';
 
+/* Nur noch Computer im Spiel: Dann darf der Rest der Runde in einem Zug fertig werden */
+const nurComputer = g => !g.d.over && g.pl.every((p, i) => p.bot || p.auto || !g.d.hands[i].length);
 const said = (g, p) => { const a = g.d.act[p], o = g.d.out.indexOf(p); return g.pl[p].gone && !a && o < 0 ? 'ist weg' : a === 'passt' ? 'passt' : a ? (a.length > 1 ? a.length + ' ' : '') + E.rankName(E.rank(a[0]), a.length) : o >= 0 ? 'ist raus' : ''; };
 function vOpp(g, p) {
   const d = g.d, n = d.hands[p].length, o = d.out.indexOf(p);
@@ -84,22 +87,22 @@ function vTable(g) {
   const d = g.d, m = me(), n = g.pl.length, my = meinZug(g), opps = Array.from({ length: n - 1 }, (_, i) => (m + 1 + i) % n);
   if (tausch(g)) {
     const bek = d.swap.find(x => x.to === m), gib = d.swap.find(x => x.from === m), K = x => '<div class="pile">' + x.cards.map(cardSvg).join('') + '</div>';
-    return '<div class="table tausch"><div class="mid"><h2>Kartentausch</h2><div><div>Du bekommst von <b>' + nm(g, bek.from) + '</b></div>' + K(bek) + '</div><div><div>Du gibst <b>' + nm(g, gib.to) + '</b></div>' + K(gib) + '</div></div>' +
+    return '<div class="table tausch"><div class="mid"><div class="tw"><h2>Kartentausch</h2><div><div>Du bekommst von <b>' + nm(g, bek.from) + '</b></div>' + K(bek) + '</div><div><div>Du gibst <b>' + nm(g, gib.to) + '</b></div>' + K(gib) + '</div></div></div>' +
       '<div class="me"><div class="mehd"><b>Deine Karten nach dem Tausch</b></div>' + vHand(g) + '<div class="act"><button class="pri one" data-a="getauscht">Weiter</button></div></div></div>';
   }
   const auto = !d.over && g.pl[m].auto, t = d.turn, wartet = !d.over && !d.sweep && !dran(g) && !g.pl[t].bot && !g.pl[t].auto;
-  const msg = d.over ? 'Die Runde ist vorbei.' : d.sweep ? '<b>' + satz(g, d.top.p, 'machst', 'macht') + ' den Stich.</b>'
+  const msg = d.over ? (g.done ? 'Die Partie ist vorbei.' : 'Die Runde ist vorbei.') : d.sweep ? '<b>' + satz(g, d.top.p, 'machst', 'macht') + ' den Stich.</b>'
     : !d.played.length && !(my && d.swap.length) ? '<b>' + anfang(g) + '</b>'
     : my ? '<b>Du bist dran.</b> ' + (!d.top ? 'Spiel eine oder mehrere gleiche aus.' : E.moves(d).length ? (d.top.cards.length > 1 ? d.top.cards.length + ' gleiche, höher als ' : 'Höher als ') + E.rankName(E.rank(d.top.cards[0])) + '.' : 'Du kannst nicht geben.')
     : auto && t === m ? 'Der Computer spielt für dich.' : nm(g, t) + (g.pl[t].bot ? ' überlegt …' : g.pl[t].auto ? ': Der Computer springt ein …' : ' ist dran.');
   const can = my && sel.length && E.legal(d, sel), o = d.out.indexOf(m);
   return '<div class="table"><div class="opps' + (opps.length > 4 ? ' many' : '') + '">' + opps.map(p => vOpp(g, p)).join('') + '</div>' +
-    '<div class="mid">' + (d.top ? '<div class="pile' + (d.top.p === m ? ' mine' : '') + '" data-liegt="' + g.rounds.length + ':' + d.top.cards + '" role="img" aria-label="Auf dem Tisch: ' + legt(d.top.cards) + '">' + d.top.cards.map(cardSvg).join('') + '</div><div>' + satz(g, d.top.p, 'legst', 'legt') + ' ' + legt(d.top.cards) + '</div>' : '<div class="leer"></div>') + '<div class="msg" aria-live="polite">' + msg + '</div>' +
-    (O && wartet && idle() > SKIP ? '<button class="sec" data-a="skip">Computer für ' + nm(g, t) + ' spielen lassen</button>' : '') + '</div>' +
+    '<div class="mid"><div class="mw">' + (d.top ? '<div class="pile' + (d.top.p === m ? ' mine' : '') + '" data-liegt="' + g.rounds.length + ':' + d.top.cards + '" role="img" aria-label="Auf dem Tisch: ' + legt(d.top.cards) + '">' + d.top.cards.map(cardSvg).join('') + '</div><div>' + satz(g, d.top.p, 'legst', 'legt') + ' ' + legt(d.top.cards) + '</div>' : '<div class="leer"></div>') + '<div class="msg" aria-live="polite">' + msg + '</div>' +
+    (O && wartet && idle() > SKIP ? '<button class="sec" data-a="skip">Computer für ' + nm(g, t) + ' spielen lassen</button>' : '') + '</div></div>' +
     '<div class="me"><div class="mehd"><b>Deine Karten</b><span>' + (o >= 0 ? 'Du bist ' + (o + 1) + '.' : d.hands[m].length + (d.hands[m].length === 1 ? ' Karte' : ' Karten')) + '</span></div>' + vHand(g) +
-    '<div class="act">' + (d.over ? '<button class="pri one" data-a="erg">Ergebnis ansehen</button>'
+    '<div class="act">' + (d.over ? '<button class="pri one" data-a="erg">' + (g.done ? 'Endergebnis' : 'Ergebnis') + ' ansehen</button>'
       : auto ? '<button class="pri one" data-a="back">Selbst weiterspielen</button>'
-      : o >= 0 ? (O ? '' : '<button class="sec one" data-a="schnell">Runde schnell fertig spielen</button>')
+      : o >= 0 ? (O && !nurComputer(g) ? '' : '<button class="sec one" data-a="schnell">Runde schnell fertig spielen</button>')
       : '<button class="sec" data-a="pass"' + (my && d.top ? '' : ' disabled') + '>Passen</button><button class="pri" data-a="legen"' + (can ? '' : ' disabled') + '>' + (can ? legt(sel) + ' legen' : 'Karten legen') + '</button>') + '</div></div></div>';
 }
 function tally(n) {
@@ -112,15 +115,24 @@ const sack = weg => '<svg class="sk' + (weg ? ' x' : '') + '" viewBox="0 0 24 26
 const marks = (t, s) => { const c = Math.min(t, s); return (c ? '<span class="xg">' + sack(true).repeat(Math.min(c, 15)) + (c > 15 ? ' <b>×' + c + '</b>' : '') + '</span>' : '') + (t > s ? tally(t - s) : sack().repeat(s - t)); };
 const summen = (n, rounds) => { const T = Array.from({ length: n }, () => ({ t: 0, s: 0 })); for (const o of rounds) o.forEach((p, i) => { const a = E.award(n, i + 1); T[p].t += a.t; T[p].s += a.s; }); return T; };
 const bal = v => v > 0 ? v + (v > 1 ? ' Striche' : ' Strich') : v < 0 ? -v + (v < -1 ? ' Säcke' : ' Sack') : '±0';
+const KRONE = '<svg viewBox="0 0 58 44" aria-hidden="true"><path fill="#d9a521" d="M6 34L2 10l14 10L29 3l13 17 14-10-4 24z"/><path fill="#a8780f" d="M6 36h46v6H6z"/><g fill="#c8302c"><circle cx="29" cy="28" r="3.500"/><circle cx="16" cy="29" r="2.500"/><circle cx="42" cy="29" r="2.500"/></g></svg>';
+/* Endstand der ganzen Partie, L = [{name, v, ich, m}] der Reihe nach. Gleichstand teilt sich den Platz, m sind die gezeichneten Striche und Säcke. */
+const endstand = L => '<ul class="board">' + L.map((x, i) => { const rang = L.findIndex(y => y.v === x.v) + 1, oa = x.v === L.at(-1).v;
+  return '<li class="' + (x.ich ? 'ich' : '') + '"><span class="n"><span class="platzz">' + rang + '.</span>' + esc(x.name) + (rang === 1 ? '<span class="tag t-w">Sieger</span>' : oa ? '<span class="tag t-oa">Oberarschloch</span>' : '') + '</span><span class="v">' + bal(x.v) + '</span><span class="marks">' + x.m + '</span></li>'; }).join('') + '</ul>';
+function vEnde(g, m) {
+  const n = g.pl.length, B = E.standing(n, g.rounds), T = summen(n, g.rounds), last = g.rounds.at(-1);
+  const L = [...B.keys()].sort((a, b) => B[b] - B[a]).map(p => ({ name: g.pl[p].name, v: B[p], ich: p === m, m: marks(T[p].t, T[p].s) })), S1 = L.filter(x => x.v === L[0].v);
+  return '<h2>Endergebnis</h2><div class="sieger">' + KRONE + '<b>' + S1.map(x => esc(x.name)).join(' und ') + '</b><span>' + (S1.length > 1 ? 'gewinnen' : S1[0].ich && !O && !schluss ? 'gewinnst' : 'gewinnt') + ' die Partie nach ' + g.rounds.length + ' Runden</span></div>' + endstand(L) +
+    '<p class="hint">Letzte Runde: ' + last.map((p, i) => (i + 1) + '. ' + nm(g, p)).join(', ') + '</p>';
+}
 function vBlatt(g) {
+  if (schluss) return vEnde(schluss.g, schluss.me) + '<p class="hint">Am Tisch geht es schon weiter.</p><div class="btns"><button class="pri" data-a="zu">Zum Tisch</button></div>';
   const n = g.pl.length, B = E.standing(n, g.rounds), T = summen(n, g.rounds), last = g.rounds.at(-1), over = g.d.over;
-  const order = over ? last : [...B.keys()].sort((a, b) => B[b] - B[a]), hi = Math.max(...B), lo = Math.min(...B);
-  const L = v => B.map((x, i) => x === v ? i : -1).filter(i => i >= 0).map(i => nm(g, i)).join(' und ');
+  const order = over ? last : [...B.keys()].sort((a, b) => B[b] - B[a]);
   const weg = O ? 'zurueck' : 'ende';
-  return '<h2>' + (g.done ? 'Partie vorbei!' : over ? 'Runde ' + g.rounds.length : !g.rounds.length ? 'Noch keine Runde gespielt' : 'Stand nach ' + g.rounds.length + (g.rounds.length === 1 ? ' Runde' : ' Runden')) + '</h2>' +
-    (g.done ? '<p>' + (hi >= E.LIMIT ? 'Gewonnen: <b>' + L(hi) + '</b>. ' : '') + (lo <= -E.LIMIT ? 'Oberarschloch der Partie: <b>' + L(lo) + '</b>.' : '') + '</p>' : '') +
+  return (g.done ? vEnde(g, me()) : '<h2>' + (over ? 'Runde ' + g.rounds.length : !g.rounds.length ? 'Noch keine Runde gespielt' : 'Stand nach ' + g.rounds.length + (g.rounds.length === 1 ? ' Runde' : ' Runden')) + '</h2>' +
     '<ul class="board">' + order.map((p, i) => { const a = E.award(n, i + 1), v = B[p]; return '<li><span class="n">' + (over ? i + 1 + '. ' : '') + nm(g, p) + (over ? '<span class="tag t-' + a.k + '">' + a.l + '</span>' : '') + '</span><span class="v">' + bal(v) + '</span><span class="marks">' + (marks(T[p].t, T[p].s) || '<span class="leise">noch nichts</span>') + (T[p].t && !v ? '<span class="leise">ausgeglichen</span>' : '') + '</span></li>'; }).join('') + (T.some(x => x.t && x.s) ? '<li class="legende">' + sack(true) + ' Sack durch Strich aufgehoben</li>' : '') + '</ul>' +
-    '<p class="hint">Striche und Säcke heben sich auf. Schluss ist bei ' + E.LIMIT + '.</p><div class="btns">' +
+    '<p class="hint">Striche und Säcke heben sich auf. Schluss ist bei ' + E.LIMIT + '.</p>') + '<div class="btns">' +
     (g.done ? (O ? '<button class="sec" data-a="' + (sure ? 'raus' : 'sure') + '">' + (sure ? 'Wirklich verlassen?' : 'Tisch verlassen') + '</button>' : '') + '<button class="sec" data-a="' + weg + '">' + (O ? 'Zur Übersicht' : 'Neue Einstellungen') + '</button><button class="pri" data-a="nochmal">Nochmal</button>'
     : (O && !over ? '<button class="sec" data-a="zurueck">Zur Übersicht</button>' : '') + '<button class="sec" data-a="' + (sure ? O ? 'raus' : 'ende' : 'sure') + '">' + (sure ? O ? 'Wirklich verlassen?' : 'Wirklich beenden?' : O ? 'Tisch verlassen' : 'Partie beenden') + '</button>' +
       (over ? '<button class="pri" data-a="weiter">Nächste Runde</button>' : '<button class="pri" data-a="zu">Weiterspielen</button>')) + '</div>' + (O && g.done && !sure ? '<p class="hint">Der Tisch bleibt stehen. Mit „Nochmal“ spielt ihr in derselben Runde weiter.</p>' : O && sure && !g.done ? '<p class="hint">Der Computer spielt dann für dich fertig.</p>' : '');
@@ -141,7 +153,7 @@ function render() {
   else main.innerHTML = tisch ? vTable(g) : O ? vLobby(g) : S.mode === 'online' ? vOnline() : vSetup();
   if (!tisch) { main.scrollTop = top; keep.forEach(([k, v]) => { if (v && $(k)) $(k).value = v; }); if (id && $(id)) $(id).focus({ preventScroll: true }); }
   if (foc) main.querySelector('[data-c="' + foc + '"]')?.focus({ preventScroll: true });
-  if (blatt.open) tisch ? blatt.innerHTML = vBlatt(g) : blatt.close();
+  if (blatt.open) tisch || schluss ? blatt.innerHTML = vBlatt(g) : blatt.close();
 }
 function showBlatt() { sure = false; blatt.innerHTML = vBlatt(cur()); blatt.tabIndex = -1; if (!blatt.open) blatt.showModal(); blatt.focus(); }
 
@@ -195,7 +207,8 @@ function take(t) {
   S.tables = [{ code: g.id, token: t.token || alt.token, info, st: status(g, O.me) }, ...S.tables.filter(x => x !== alt)].slice(0, 12); save();
   if (!g.started || !dran(g) || !sel.every(c => g.d.hands[O.me].includes(c)) || sel.length && !E.legal(g.d, sel)) sel = [];
   /* Neue Runde, die jemand anderer gestartet hat: Ergebnis schließen. Runde vorbei: kurz liegen lassen, dann zeigen. */
-  if (blatt.open && war?.g.d?.over && !g.d?.over) blatt.close();
+  if (war?.g.done && !g.done && war.g.id === g.id && !ichWars) { schluss = { g: war.g, me: war.me }; if (!blatt.open) setTimeout(() => { if (schluss) showBlatt(); }); }
+  else if (blatt.open && !schluss && war?.g.d?.over && !g.d?.over) blatt.close();
   if (g.d?.over && !(war?.g.d?.over && war.g.rounds.length === g.rounds.length)) { const k = runde(g); setTimeout(() => { if (O && O.g.d?.over && runde(O.g) === k) showBlatt(); }, 1300); }
 }
 function weg(c) { S.tables = S.tables.filter(t => t.code !== c); save(); O = null; if (blatt.open) blatt.close(); }
@@ -240,12 +253,12 @@ const ACT = {
   pass() { spiele(null); },
   legen() { if (E.legal(cur().d, sel)) spiele([...sel]); },
   getauscht() { S.seen = runde(cur()); save(); render(); tick(); },
-  schnell() { const g = S.g; clearTimeout(timer); while (!g.d.over) g.d.sweep ? E.clear(g.d) : put(E.botMove(g.d, g.pl[g.d.turn].bot, Math.random, 30, 40)); render(); showBlatt(); },
+  schnell() { if (O) return move({ act: 'schnell' }); const g = S.g; clearTimeout(timer); while (!g.d.over) g.d.sweep ? E.clear(g.d) : put(E.botMove(g.d, g.pl[g.d.turn].bot, Math.random, 30, 40)); render(); showBlatt(); },
   erg: showBlatt,
   sure() { sure = true; render(); },
   zu() { blatt.close(); },
   weiter() { blatt.close(); if (O) return move({ act: 'next' }); S.g.d = E.deal(S.g.pl.length, Math.random, S.g.rounds.at(-1)); sel = []; save(); render(); tick(); },
-  nochmal() { blatt.close(); if (O) return move({ act: 'again' }); start(S.g.pl); },
+  nochmal() { blatt.close(); if (O) { ichWars = true; return move({ act: 'again' }).finally(() => { ichWars = false; }); } start(S.g.pl); },
   ende() { blatt.close(); clearTimeout(timer); S.g = null; save(); render(); },
   table() { run(async () => { take(await api('table', { name: meinName(), bots: [] })); main.scrollTop = 0; }); },
   scan() { scanTisch(beitreten); },
@@ -292,7 +305,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('submit', e => { e.preventDefault(); beitreten($('code').value.trim().toLowerCase()); });
 document.addEventListener('change', e => { if (e.target.id === 'name') { S.name = e.target.value.trim(); save(); } });
-blatt.addEventListener('close', () => { sure = false; if (cur()) render(); });
+blatt.addEventListener('close', () => { sure = false; schluss = null; if (cur()) render(); });
 render(); tick(); if (!code) ladeTische();
 /* Einladung zu einem Tisch: Ist der Name schon bekannt, gleich hinsetzen */
 if (code && (S.name || token(code))) beitreten(code);
