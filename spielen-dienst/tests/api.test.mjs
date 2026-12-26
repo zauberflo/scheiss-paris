@@ -54,4 +54,14 @@ test('Computer springt ein, zurückkommen, Tisch verlassen', async () => {
   a.ok((await call(c, { act: 'leave' }, T[k])).left); v = await call(c, null, T[o]); a.ok(v.g.pl[k].gone); a.equal((await call(c, null, T[k])).s, 403);
   a.equal(v.host, [0, 1, 2].find(i => i !== k));
 });
+test('Runde schnell fertig spielen, wenn nur noch Computer Karten haben', async () => {
+  const { c, code, T } = await tisch(['A', 'B'], [3, 2]); let v = await call(c, null, T[0]); a.equal((await call(c, { act: 'schnell' }, T[0])).s, 400);
+  v = await call(c, { act: 'start', v: v.v }, T[0]); a.equal(v.s, 200, v.error); a.equal((await call(c, { act: 'schnell' }, T[0])).s, 400);
+  /* Beide Menschen (Platz 0 und 3) sind raus, die Computer haben noch Karten */
+  const setz = async f => { const r = await db.prepare('SELECT state FROM tables WHERE code=?').bind(code).first(), g = JSON.parse(r.state); f(g); await db.prepare('UPDATE tables SET state=? WHERE code=?').bind(JSON.stringify(g), code).run(); };
+  await setz(g => { g.d.hands[3] = []; g.d.out = [3]; g.d.turn = 1; g.d.top = null; }); a.equal((await call(c, { act: 'schnell' }, T[1])).s, 400);
+  await setz(g => { g.d.hands[0] = []; g.d.out = [3, 0]; });
+  const r = await Promise.all(T.map(t => call(c, { act: 'schnell' }, t))); a.deepEqual(r.map(x => x.s), [200, 200], r.map(x => x.error).join());
+  v = await call(c, null, T[0]); a.ok(v.g.d.over); a.equal(v.g.rounds.length, 1); a.deepEqual(v.g.rounds[0].slice(0, 2), [3, 0]); a.deepEqual([...v.g.rounds[0]].sort(), [0, 1, 2, 3]);
+});
 test('Tische eröffnen wird gebremst', async () => { let s; for (let i = 0; i < 41; i++) s = (await call('table', { name: 'X' }, null, '9.9.9.9')).s; a.equal(s, 429); });

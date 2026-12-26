@@ -91,9 +91,21 @@ async function leave(env, t, me) {
   else await store(env, t);
   return { left: true };
 }
+/* Sind alle Menschen raus, spielen die Computer die Runde in einem Zug fertig, nach einfachen Regeln wegen der Rechenzeit.
+   Die Handys schieben den Tisch dabei laufend weiter, deshalb zählt der Stand v nicht, sondern nur, ob es noch passt. */
+async function schnell(env, t, me) {
+  for (let k = 0; ; k++) {
+    const g = t.g, d = g.d;
+    if (!g.started || !d.over && g.pl.some((p, i) => !drives(p) && d.hands[i].length)) throw new Err(400, 'Es spielen noch nicht nur Computer');
+    if (d.over) return view(t, me);
+    while (!d.over) d.sweep ? E.clear(d) : E.turn(g, E.botMove(d, Math.min(g.pl[d.turn].bot || 2, 2), rand));
+    try { await store(env, t); return view(t, me); } catch (e) { if (e.status !== 409 || k > 3) throw e; t = await load(env, g.id); }
+  }
+}
 async function act(env, t, me, b) {
   const g = t.g, d = g.d, p = g.pl[me];
   if (b.act === 'leave') return leave(env, t, me);
+  if (b.act === 'schnell') return schnell(env, t, me);
   if (b.v !== t.v) throw new Err(409, 'Der Tisch hat sich gerade geändert');
   const lobby = () => { if (g.started) throw new Err(400, 'Das geht nur vor dem Start'); if (host(g) !== me) throw new Err(403, 'Das kann nur, wer den Tisch eröffnet hat'); };
   const other = () => { const o = Number.isInteger(b.i) && g.pl[b.i]; if (!o || b.i === me) throw new Err(400, 'Das geht nicht'); return o; };
