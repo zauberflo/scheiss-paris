@@ -75,3 +75,16 @@ test('Live-API', async () => {
   v = await call(c, { act: 'again', v: v.v }, M.token); a.equal(v.g.pw, true); x = await call(url); a.equal(x.s, 200); a.equal(x.active, false);
   const arch = (await call('me', null, L.token)).tables.find(x => x.g.arch); a.equal(arch.g.pw, false); a.equal((await call(c, { act: 'start', v: v.v }, M.token)).s, 200);
 });
+test('Beendeten Tisch entfernen', async () => {
+  const N = await reg('Nora', 'a'), P = await reg('Paul', 'b'), t = await call('table', { opt: { dice: 'echt' } }, N.token), code = t.g.id, c = 'table/' + code; await call(c, { act: 'join' }, P.token);
+  let v = await call(c, { act: 'start', v: 2 }, N.token);
+  while (!v.g.done) { const T = v.g.turn ? P : N; v = await call(c, { act: 'enter', k: v.g.pl[v.g.turn].sc.indexOf(null), dice: [1, 2, 3, 4, 6], v: v.v }, T.token); a.equal(v.s, 200, v.error); }
+  const best = JSON.stringify((await call('best')).rows);
+  a.ok((await call(c, { act: 'leave' }, N.token)).left); a.equal(JSON.stringify((await call('best')).rows), best); a.equal((await call(c, null, N.token)).s, 403); a.equal((await call(c, { act: 'again', v: v.v + 1 }, N.token)).s, 403);
+  const m = (await call('me', null, N.token)).tables; a.equal(m.length, 1); a.ok(m[0].g.done && m[0].g.pl[m[0].me].left);
+  v = await call(c, null, P.token); a.equal(v.g.host, true); a.equal((await call(c, { act: 'admin', i: 0, v: v.v }, P.token)).s, 400);
+  v = await call(c, { act: 'again', v: v.v }, P.token); a.equal(v.s, 200, v.error); a.deepEqual(v.g.pl.map(p => p.name), ['Paul']); a.equal(v.g.last.length, 2);
+  const n = (await call('me', null, N.token)).tables; a.equal(n.length, 1); a.ok(n[0].g.arch); a.equal((await call('me', null, P.token)).tables.length, 2);
+  a.equal((await call(c, { act: 'join' }, N.token)).s, 200); a.equal((await call(c, null, N.token)).g.pl.length, 2);
+  a.equal((await call('delete', { key: key('a') }, N.token)).s, 200); for (const T of ['users', 'tables', 'seats']) a.ok(!JSON.stringify((await db.prepare('SELECT * FROM ' + T).all()).results).includes('Nora'), T);
+});
