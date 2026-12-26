@@ -1,7 +1,7 @@
 // Offline-Cache. Nach Änderungen an der App die Versionsnummer erhöhen.
-const C = 'scheiss-paris-v24';
-const FILES = ['./', 'index.html', 'config.js', 'qrcode.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png',
-  'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon-32.png', 'spiele.js',
+const C = 'scheiss-paris-v25';
+const FILES = ['./', 'index.html', 'config.js', 'qrcode.js', 'manifest.webmanifest', 'icon-v2.svg', 'icon-180-v2.png',
+  'icon-192-v2.png', 'icon-512-v2.png', 'icon-maskable-512-v2.png', 'favicon-32-v2.png', 'spiele.js',
   'kniffel/', 'kniffel/index.html', 'kniffel/style.css', 'kniffel/app.js', 'kniffel/engine.js', 'kniffel/icon.svg'];
 
 self.addEventListener('install', e => {
