@@ -7,53 +7,66 @@ const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 let tt; function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2400); }
 document.body.insertAdjacentHTML('afterbegin', sprite());
 
-/* S.bots = Stärke je Computergegner; S.g = laufende Partie {pl:[{name,bot}], rounds:[Reihenfolgen], d: Runde aus engine.js, log, done} */
-const KEY = 'paris.spielen.v1', S = { names: [], sel: [], bots: [2, 2], bilanz: { n: 0, w: 0, oa: 0 }, g: null, ...read(KEY, {}) };
+/* S.bots = Stärke je Computergegner; S.g = laufende Partie allein {pl:[{name,bot}], rounds:[Reihenfolgen], d: Runde aus engine.js, done};
+   S.tables = Online-Tische dieses Handys {code, token, info} */
+const KEY = 'paris.spielen.v1', S = { mode: 'allein', name: '', bots: [2, 2], bilanz: { n: 0, w: 0, oa: 0 }, g: null, tables: [], ...read(KEY, {}) };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { toast('Speichern fehlgeschlagen!'); } };
-const WIRTE = ['Gebhard', 'Rosl', 'Xaver', 'Vreni', 'Seppl', 'Kathi', 'Luggi', 'Burga', 'Tone'];
-/* Der Computergegner i heißt immer gleich, solange kein Mensch so heißt */
-const wirte = () => WIRTE.filter(w => !S.sel.includes(w));
-let sel = [], shown = null, timer = 0, sure = false;   /* shown = welcher Mensch seine Karten gerade aufgedeckt hat */
+let sel = [], timer = 0, sure = false, busy = false, code = '';
+let O = null;   /* offener Online-Tisch: Antwort des Dienstes, dazu at = Zeitpunkt der Antwort */
+if (window.EINLADUNG) { code = window.EINLADUNG; S.mode = 'online'; history.replaceState(null, '', location.pathname); }
 
-const names = () => { /* eigene Namen und die aus der Strichliste an diesem Handy */
-  const L = Object.values(read('scheissparis.v1', {}).players || {}).filter(p => !p.hidden).sort((a, b) => (b.used || 0) - (a.used || 0)).map(p => p.name);
-  return [...new Set([...S.names, ...S.sel, ...L.slice(0, 8)])];
-};
-const humans = g => g.pl.map((p, i) => i).filter(i => !g.pl[i].bot), solo = g => humans(g).length === 1;
-const du = (g, p) => solo(g) && !g.pl[p].bot && g.pl[p].name === 'Du';
+/* Was gerade auf dem Tisch liegt. Allein sitzt der Mensch immer auf Platz 0. */
+const cur = () => O ? O.g : S.g, me = () => O ? O.me : 0;
 const nm = (g, p) => esc(g.pl[p].name);
 /* „Du legst“ oder „Rosl legt“ */
-const satz = (g, p, a, b) => nm(g, p) + ' ' + (du(g, p) ? a : b);
-/* Wessen Karten unten liegen: allein immer die eigenen, sonst die dessen, der dran ist und aufgedeckt hat */
-const viewer = g => solo(g) ? humans(g)[0] : shown;
-/* Tausch, den dieser Mensch noch nicht gesehen hat */
-const tausch = (g, p) => p != null && !g.seen?.includes(p) && g.d.swap.some(x => x.from === p || x.to === p);
-const myTurn = g => !g.d.over && !g.d.sweep && !g.pl[g.d.turn].bot;
+const satz = (g, p, a, b) => p === me() ? 'Du ' + a : nm(g, p) + ' ' + b;
+/* Tausch, der noch nicht bestätigt ist */
+const runde = g => (O ? g.id : '') + '|' + g.rounds.length;
+const tausch = g => !g.d.over && S.seen !== runde(g) && g.d.swap.some(x => x.from === me() || x.to === me());
+const dran = g => !g.d.over && !g.d.sweep && g.d.turn === me();
+const meinZug = g => dran(g) && !tausch(g) && !g.pl[me()].auto;
 
 /* ---------- Ansichten ---------- */
 const seg = (k, v, o) => '<div class="seg">' + o.map(([x, l]) => '<button data-set="' + k + ':' + x + '" class="' + (x === v ? 'on' : '') + '" aria-pressed="' + (x === v) + '">' + l + '</button>').join('') + '</div>';
-function vSetup() {
-  const N = names(), h = Math.max(1, S.sel.length), all = h + S.bots.length, d = E.deckFor(Math.min(9, Math.max(2, all))), b = S.bilanz;
-  const cards = [5, 26, 9, 34, 16].map((c, i) => cardSvg(c).replace('<svg ', '<svg style="transform:rotate(' + (i - 2) * 9 + 'deg)" ')).join('');
-  return '<div class="setup"><div class="fan">' + cards + '</div><h2>Neue Partie</h2><div class="card"><h3>Computergegner</h3>' + seg('bots', S.bots.length, [0, 1, 2, 3, 4, 5, 6, 7, 8].map(x => [x, x])) +
-    (S.bots.length ? '<h3>Wie stark spielen sie?</h3><div class="wirte">' + S.bots.map((l, i) => '<div role="group" aria-label="Stärke von ' + wirte()[i] + '"><b>' + wirte()[i] + '</b>' + seg('l' + i, l, Object.entries(E.BOTS).map(([k, t]) => [+k, t])) + '</div>').join('') + '</div>' : '') +
-    '<h3>Wer spielt an diesem Handy?</h3><div class="chips">' + N.map(n => '<button class="chip' + (S.sel.includes(n) ? ' on' : '') + '" data-n="' + esc(n) + '" aria-pressed="' + S.sel.includes(n) + '">' + esc(n) + '</button>').join('') +
-    '</div><form class="row"><input id="neu" placeholder="Name dazu" aria-label="Name dazu" maxlength="20" autocomplete="off" enterkeyhint="done"><button class="sec">Dazu</button></form>' +
-    '<p class="hint">' + (S.sel.length > 1 ? 'Ihr gebt das Handy weiter. Die Karten sind verdeckt, bis der Nächste antippt.' : S.sel.length ? 'Du spielst allein gegen den Computer.' : 'Ohne Auswahl spielst du allein gegen den Computer.') + '</p>' +
-    '<div class="btns"><button class="pri" data-a="start"' + (all < 2 || all > 9 ? ' disabled' : '') + '>Partie starten (' + all + ' Spieler)</button></div>' +
-    '<p class="hint">' + (all < 2 ? 'Es braucht mindestens zwei Spieler.' : all > 9 ? 'Höchstens neun Spieler.' : 'Jeder bekommt ' + d.length / all + ' Karten' + (d.length === 36 ? '.' : d.length === 35 ? ', der Weli kommt weg.' : ', die Sechser bleiben draußen.')) + '</p></div>' +
-    (b.n ? '<div class="card"><h3>Allein gegen den Computer</h3><div>' + b.n + (b.n === 1 ? ' Partie' : ' Partien') + ', ' + b.w + '-mal gewonnen, ' + b.oa + '-mal Oberarschloch</div></div>' : '') + REGELN + '</div>';
+function botRows(L, k, names) {
+  return '<div class="wirte">' + L.map((l, i) => l && '<div role="group" aria-label="Stärke von ' + names[i] + '"><b>' + names[i] + '</b>' + seg(k + i, l, Object.entries(E.BOTS).map(([x, t]) => [+x, t])) + '</div>').filter(Boolean).join('') + '</div>';
 }
-const REGELN = '<div class="card"><h3>So geht es</h3><ul><li>Alle 36 Karten werden verteilt. In der ersten Runde beginnt, wer den Weli hat. Geht es nicht gleichmäßig auf, legt er ihn weg.</li><li>Du spielst eine Karte oder mehrere gleiche aus, etwa drei Sechser.</li><li>Wer geben will, braucht gleich viele gleiche Karten, die höher sind, also mindestens drei Siebner.</li><li>Reihenfolge: 6, 7, 8, 9, 10, Unter, Ober, König, Ass.</li><li>Passen geht immer. Kommst du nochmal dran, darfst du wieder geben.</li><li>Passen alle anderen, spielst du neu aus. Stiche zählen nichts.</li><li>Wer zuerst keine Karten mehr hat, gewinnt die Runde.</li><li>Vor der nächsten Runde gibt der Letzte dem Ersten seine zwei besten Karten und bekommt dessen zwei schlechteste. Ab vier Spielern tauschen auch der Zweitletzte und der Zweite je eine Karte. Dann beginnt das Oberarschloch.</li><li>Striche und Säcke zählen wie in der Strichliste, bis jemand ' + E.LIMIT + ' hat.</li></ul></div>';
+const FAN = () => '<div class="fan">' + [5, 26, 9, 34, 16].map((c, i) => cardSvg(c).replace('<svg ', '<svg style="transform:rotate(' + (i - 2) * 9 + 'deg)" ')).join('') + '</div>';
+const MODE = () => seg('mode', S.mode, [['allein', 'Allein'], ['online', 'Mit Freunden']]);
+function vSetup() {
+  const n = S.bots.length + 1, k = E.deckFor(n).length / n, b = S.bilanz, names = [];
+  while (names.length < S.bots.length) names.push(E.botName(names));
+  return '<div class="setup">' + FAN() + MODE() + '<div class="card"><h3>Wie viele Computergegner?</h3>' + seg('bots', S.bots.length, [1, 2, 3, 4, 5].map(x => [x, x])) + '<h3>Wie stark spielen sie?</h3>' + botRows(S.bots, 'l', names) +
+    '<div class="btns"><button class="pri" data-a="start">Partie starten</button></div><p class="hint">Jeder bekommt ' + k + ' Karten' + (n === 5 ? ', der Weli kommt weg.' : '.') + '</p></div>' +
+    (b.n ? '<div class="card"><h3>Deine Partien</h3><div>' + b.n + (b.n === 1 ? ' Partie' : ' Partien') + ', ' + b.w + '-mal gewonnen, ' + b.oa + '-mal Oberarschloch</div></div>' : '') + REGELN + '</div>';
+}
+function vOnline() {
+  const T = S.tables;
+  return '<div class="setup">' + FAN() + MODE() + '<div class="card"><h3><label for="name">Dein Name</label></h3><input id="name" value="' + esc(S.name) + '" placeholder="So sehen dich die anderen" maxlength="16" autocomplete="nickname">' +
+    '<h3><label for="code">Einem Tisch beitreten</label></h3><form class="row"><input id="code" value="' + esc(code) + '" placeholder="Tischcode" maxlength="5" autocapitalize="none" autocomplete="off" spellcheck="false"><button class="pri">Beitreten</button></form>' +
+    '<div class="btns"><button class="sec" data-a="scan">QR-Code scannen</button></div>' +
+    '<h3>Oder selbst einen Tisch eröffnen</h3><button class="sec w" data-a="table">Neuen Tisch eröffnen</button><p class="hint">Jeder spielt am eigenen Handy, höchstens ' + E.MAXP + ' am Tisch. Computergegner könnt ihr dazusetzen.</p></div>' +
+    (T.length ? '<div class="card"><h3>Deine Tische</h3>' + T.map(t => '<button class="item" data-t="' + t.code + '"><b>' + t.code.toUpperCase() + '</b><span>' + esc(t.info) + '</span></button>').join('') + '</div>' : '') + REGELN + '</div>';
+}
+function vLobby(g) {
+  const host = O.host === me(), L = g.pl.map(p => host && p.bot || 0);
+  return '<div class="setup"><h2>Tisch ' + g.id.toUpperCase() + '</h2><div class="cols"><div class="card"><h3>Freunde einladen</h3><div class="code">' + g.id.toUpperCase() + '</div><div class="btns"><a class="wa abtn" href="https://wa.me/?text=' + encodeURIComponent(einladung()) + '" target="_blank" rel="noopener">Per WhatsApp einladen</a><button class="sec" data-a="qr">QR-Code zeigen</button><button class="sec" data-a="copy">Link kopieren</button></div>' +
+    '<p class="hint">Wer die App als Icon am iPhone hat, scannt den QR-Code dort unter „Mit Freunden“ oder gibt den Tischcode ein.</p></div>' +
+    '<div class="card"><h3>Am Tisch (' + g.pl.length + ' von ' + E.MAXP + ')</h3>' + g.pl.map((p, i) => '<div class="platz"><b>' + nm(g, i) + '</b><span>' + (i === me() ? 'das bist du' : p.bot ? 'Computer, ' + E.BOTS[p.bot] : 'Mitspieler') + '</span>' + (host && i !== me() ? '<button class="ghost" data-kick="' + i + '" aria-label="' + nm(g, i) + ' vom Tisch nehmen">✕</button>' : '') + '</div>').join('') +
+    (host ? (g.pl.length < E.MAXP ? '<div class="btns"><button class="sec" data-a="bot">Computer dazusetzen</button></div>' : '') + (L.some(Boolean) ? '<h3>Wie stark spielen sie?</h3>' + botRows(L, 'o', g.pl.map((_, i) => nm(g, i))) : '') +
+      '<div class="btns"><button class="pri" data-a="ostart"' + (g.pl.length < 2 ? ' disabled' : '') + '>Partie starten</button></div>' + (g.pl.length < 2 ? '<p class="hint">Es fehlt noch jemand am Tisch.</p>' : '')
+      : '<p class="hint">' + nm(g, O.host) + ' startet die Partie.</p>') + '</div></div><div class="btns"><button class="sec" data-a="zurueck">Zur Übersicht</button><button class="sec" data-a="' + (sure ? 'raus' : 'sure') + '">' + (sure ? 'Wirklich verlassen?' : 'Tisch verlassen') + '</button></div></div>';
+}
+const REGELN = '<div class="card"><h3>So geht es</h3><ul><li>Alle 36 Karten werden verteilt. In der ersten Runde beginnt, wer den Weli hat. Zu fünft legt er ihn weg, damit alle gleich viele haben.</li><li>Du spielst eine Karte oder mehrere gleiche aus, etwa drei Sechser.</li><li>Wer geben will, braucht gleich viele gleiche Karten, die höher sind, also mindestens drei Siebner.</li><li>Reihenfolge: 6, 7, 8, 9, 10, Unter, Ober, König, Ass.</li><li>Passen geht immer. Kommst du nochmal dran, darfst du wieder geben.</li><li>Passen alle anderen, spielst du neu aus. Stiche zählen nichts.</li><li>Wer zuerst keine Karten mehr hat, gewinnt die Runde: 2 Striche. Der Zweite bekommt 1 Strich, das Arschloch 1 Sack, das Oberarschloch 2 Säcke. Alle anderen sind gschloffa. Zu zweit und zu dritt gibt es nur Erster und Oberarschloch.</li><li>Vor der nächsten Runde gibt der Letzte dem Ersten seine zwei besten Karten und bekommt dessen zwei schlechteste. Ab vier Spielern tauschen auch der Zweitletzte und der Zweite je eine Karte. Dann beginnt das Oberarschloch.</li><li>Striche und Säcke heben sich auf. Schluss ist, wenn jemand ' + E.LIMIT + ' Striche oder ' + E.LIMIT + ' Säcke hat.</li></ul></div>';
 
-const said = (g, p) => { const a = g.d.act[p], o = g.d.out.indexOf(p); return a === 'passt' ? 'passt' : a ? (a.length > 1 ? a.length + ' ' : '') + E.rankName(E.rank(a[0]), a.length) : o >= 0 ? 'ist raus' : ''; };
+const said = (g, p) => { const a = g.d.act[p], o = g.d.out.indexOf(p); return g.pl[p].gone && !a && o < 0 ? 'ist weg' : a === 'passt' ? 'passt' : a ? (a.length > 1 ? a.length + ' ' : '') + E.rankName(E.rank(a[0]), a.length) : o >= 0 ? 'ist raus' : ''; };
 function vOpp(g, p) {
   const d = g.d, n = d.hands[p].length, o = d.out.indexOf(p);
   return '<div class="opp' + (!d.over && !d.sweep && d.turn === p ? ' now' : '') + (o >= 0 ? ' gone' : '') + '"><b>' + nm(g, p) + '</b><span class="backs">' + (o >= 0 ? '<i>' + (o + 1) + '.</i>' : backSvg.repeat(Math.min(n, 4)) + '<i aria-label="' + n + (n === 1 ? ' Karte">' : ' Karten">') + n + '</i>') + '</span><span class="said">' + said(g, p) + '</span></div>';
 }
 /* Hand sortiert nach Rang; ab zehn Karten zwei Reihen, geteilt zwischen zwei Rängen */
-function vHand(g, me) {
-  const d = g.d, h = d.hands[me], ok = myTurn(g) && d.turn === me && !tausch(g, me) ? new Set(E.moves(d).map(m => E.rank(m[0]))) : null;
+function vHand(g) {
+  const d = g.d, h = d.hands[me()], ok = meinZug(g) ? new Set(E.moves(d).map(m => E.rank(m[0]))) : null;
   let cut = h.length;
   if (h.length > 9) { const mid = h.length / 2; cut = Math.ceil(mid); for (let i = 1; i < h.length; i++) if (E.rank(h[i]) !== E.rank(h[i - 1]) && i <= 10 && h.length - i <= 10 && (E.rank(h[cut]) === E.rank(h[cut - 1]) || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i; }
   return '<div class="hands">' + [h.slice(0, cut), h.slice(cut)].filter(r => r.length).map(r => '<div class="hand" style="grid-template-columns:' + (r.length > 1 ? 'repeat(' + (r.length - 1) + ',minmax(0,calc(var(--cw) + 5px))) ' : '') + 'var(--cw)">' +
@@ -61,32 +74,31 @@ function vHand(g, me) {
 }
 const legt = c => (c.length > 1 ? c.length + ' ' : '') + E.rankName(E.rank(c[0]), c.length);
 function anfang(g) {
-  const d = g.d, p = d.turn;
+  const d = g.d, p = d.turn, du = p === me();
   if (d.swap.length) return satz(g, p, 'beginnst', 'beginnt') + ' als Oberarschloch.';
-  return satz(g, p, 'hast', 'hat') + ' den Weli' + (E.deckFor(g.pl.length).includes(E.WELI) ? ' und ' : ', ' + (du(g, p) ? 'legst' : 'legt') + ' ihn weg und ') + (du(g, p) ? 'beginnst.' : 'beginnt.');
+  return satz(g, p, 'hast', 'hat') + ' den Weli' + (E.deckFor(g.pl.length).includes(E.WELI) ? ' und ' : ', ' + (du ? 'legst' : 'legt') + ' ihn weg und ') + (du ? 'beginnst.' : 'beginnt.');
 }
 function vTable(g) {
-  const d = g.d, me = viewer(g), n = g.pl.length, from = me ?? humans(g)[0], opps = Array.from({ length: n }, (_, i) => (from + i) % n).filter(p => p !== me), my = myTurn(g) && d.turn === me;
+  const d = g.d, m = me(), n = g.pl.length, my = meinZug(g), opps = Array.from({ length: n - 1 }, (_, i) => (m + 1 + i) % n);
+  if (tausch(g)) {
+    const bek = d.swap.find(x => x.to === m), gib = d.swap.find(x => x.from === m), K = x => '<div class="pile">' + x.cards.map(cardSvg).join('') + '</div>';
+    return '<div class="table tausch"><div class="mid"><h2>Kartentausch</h2><div><div>Du bekommst von <b>' + nm(g, bek.from) + '</b></div>' + K(bek) + '</div><div><div>Du gibst <b>' + nm(g, gib.to) + '</b></div>' + K(gib) + '</div></div>' +
+      '<div class="me"><div class="mehd"><b>Deine Karten nach dem Tausch</b></div>' + vHand(g) + '<div class="act"><button class="pri one" data-a="getauscht">Weiter</button></div></div></div>';
+  }
+  const auto = !d.over && g.pl[m].auto, t = d.turn, wartet = !d.over && !d.sweep && !dran(g) && !g.pl[t].bot && !g.pl[t].auto;
   const msg = d.over ? 'Die Runde ist vorbei.' : d.sweep ? '<b>' + satz(g, d.top.p, 'machst', 'macht') + ' den Stich.</b>'
     : !d.played.length && !(my && d.swap.length) ? '<b>' + anfang(g) + '</b>'
     : my ? '<b>Du bist dran.</b> ' + (!d.top ? 'Spiel eine oder mehrere gleiche aus.' : E.moves(d).length ? (d.top.cards.length > 1 ? d.top.cards.length + ' gleiche, höher als ' : 'Höher als ') + E.rankName(E.rank(d.top.cards[0])) + '.' : 'Du kannst nicht geben.')
-    : nm(g, d.turn) + (g.pl[d.turn].bot ? ' überlegt …' : ' ist dran.');
-  let low;
-  if (tausch(g, me)) {
-    const [bek, gib] = [d.swap.find(x => x.to === me), d.swap.find(x => x.from === me)], K = x => '<div class="pile">' + x.cards.map(cardSvg).join('') + '</div>';
-    return '<div class="table tausch"><div class="mid"><h2>Kartentausch</h2><div><div>Du bekommst von <b>' + nm(g, bek.from) + '</b></div>' + K(bek) + '</div><div><div>Du gibst <b>' + nm(g, gib.to) + '</b></div>' + K(gib) + '</div></div>' +
-      '<div class="me"><div class="mehd"><b>Deine Karten nach dem Tausch</b></div>' + vHand(g, me) + '<div class="act"><button class="pri one" data-a="getauscht">Weiter</button></div></div></div>';
-  }
-  if (me != null) {
-    const can = my && sel.length && E.legal(d, sel);
-    low = '<div class="mehd"><b>' + (solo(g) ? 'Deine Karten' : nm(g, me)) + '</b><span>' + (d.out.includes(me) ? 'Du bist ' + (d.out.indexOf(me) + 1) + '.' : d.hands[me].length + (d.hands[me].length === 1 ? ' Karte' : ' Karten')) + '</span></div>' + vHand(g, me) +
-      '<div class="act">' + (d.over ? '<button class="pri one" data-a="erg">Ergebnis ansehen</button>'
-      : d.out.includes(me) ? '<button class="sec one" data-a="schnell">Runde schnell fertig spielen</button>'
-      : '<button class="sec" data-a="pass"' + (my && d.top ? '' : ' disabled') + '>Passen</button><button class="pri" data-a="legen"' + (can ? '' : ' disabled') + '>' + (can ? legt(sel) + ' legen' : 'Karten legen') + '</button>') + '</div>';
-  } else low = '<div class="zu">' + (d.over ? '<button class="pri" data-a="erg">Ergebnis ansehen</button>' : myTurn(g) ? '<span>Handy an <b>' + nm(g, d.turn) + '</b> geben</span><button class="pri" data-a="auf">Ich bin ' + nm(g, d.turn) + ', Karten zeigen</button>' : '<span>Die Karten sind verdeckt.</span>') + '</div>';
+    : auto && t === m ? 'Der Computer spielt für dich.' : nm(g, t) + (g.pl[t].bot ? ' überlegt …' : g.pl[t].auto ? ': Der Computer springt ein …' : ' ist dran.');
+  const can = my && sel.length && E.legal(d, sel), o = d.out.indexOf(m);
   return '<div class="table"><div class="opps' + (opps.length > 4 ? ' many' : '') + '">' + opps.map(p => vOpp(g, p)).join('') + '</div>' +
-    '<div class="mid">' + (d.top ? '<div class="pile' + (d.top.p === me ? ' mine' : '') + '" role="img" aria-label="Auf dem Tisch: ' + legt(d.top.cards) + '">' + d.top.cards.map(cardSvg).join('') + '</div><div>' + satz(g, d.top.p, 'legst', 'legt') + ' ' + legt(d.top.cards) + '</div>' : '<div class="leer"></div>') + '<div class="msg" aria-live="polite">' + msg + '</div></div>' +
-    '<div class="me">' + low + '</div></div>';
+    '<div class="mid">' + (d.top ? '<div class="pile' + (d.top.p === m ? ' mine' : '') + '" role="img" aria-label="Auf dem Tisch: ' + legt(d.top.cards) + '">' + d.top.cards.map(cardSvg).join('') + '</div><div>' + satz(g, d.top.p, 'legst', 'legt') + ' ' + legt(d.top.cards) + '</div>' : '<div class="leer"></div>') + '<div class="msg" aria-live="polite">' + msg + '</div>' +
+    (O && wartet && idle() > SKIP ? '<button class="sec" data-a="skip">Computer für ' + nm(g, t) + ' spielen lassen</button>' : '') + '</div>' +
+    '<div class="me"><div class="mehd"><b>Deine Karten</b><span>' + (o >= 0 ? 'Du bist ' + (o + 1) + '.' : d.hands[m].length + (d.hands[m].length === 1 ? ' Karte' : ' Karten')) + '</span></div>' + vHand(g) +
+    '<div class="act">' + (d.over ? '<button class="pri one" data-a="erg">Ergebnis ansehen</button>'
+      : auto ? '<button class="pri one" data-a="back">Selbst weiterspielen</button>'
+      : o >= 0 ? (O ? '' : '<button class="sec one" data-a="schnell">Runde schnell fertig spielen</button>')
+      : '<button class="sec" data-a="pass"' + (my && d.top ? '' : ' disabled') + '>Passen</button><button class="pri" data-a="legen"' + (can ? '' : ' disabled') + '>' + (can ? legt(sel) + ' legen' : 'Karten legen') + '</button>') + '</div></div></div>';
 }
 function tally(n) {
   let h = '';
@@ -99,72 +111,129 @@ function vBlatt(g) {
   const n = g.pl.length, B = E.standing(n, g.rounds), last = g.rounds.at(-1), over = g.d.over;
   const order = over ? last : [...B.keys()].sort((a, b) => B[b] - B[a]), hi = Math.max(...B), lo = Math.min(...B);
   const L = v => B.map((x, i) => x === v ? i : -1).filter(i => i >= 0).map(i => nm(g, i)).join(' und ');
-  return '<h2>' + (g.done ? 'Partie vorbei!' : over ? 'Runde ' + g.rounds.length : 'Stand nach ' + g.rounds.length + (g.rounds.length === 1 ? ' Runde' : ' Runden')) + '</h2>' +
+  const weg = O ? 'zurueck' : 'ende';
+  return '<h2>' + (g.done ? 'Partie vorbei!' : over ? 'Runde ' + g.rounds.length : !g.rounds.length ? 'Noch keine Runde gespielt' : 'Stand nach ' + g.rounds.length + (g.rounds.length === 1 ? ' Runde' : ' Runden')) + '</h2>' +
     (g.done ? '<p>' + (hi >= E.LIMIT ? 'Gewonnen: <b>' + L(hi) + '</b>. ' : '') + (lo <= -E.LIMIT ? 'Oberarschloch der Partie: <b>' + L(lo) + '</b>.' : '') + '</p>' : '') +
     '<ul class="board">' + order.map((p, i) => { const a = E.award(n, i + 1), v = B[p]; return '<li><span class="n">' + (over ? i + 1 + '. ' : '') + nm(g, p) + (over ? '<span class="tag t-' + a.k + '">' + a.l + '</span>' : '') + '</span><span class="v">' + bal(v) + '</span><span class="marks">' + (v > 0 ? tally(v) : SACK.repeat(-v)) + '</span></li>'; }).join('') + '</ul>' +
     '<p class="hint">Striche und Säcke heben sich auf. Schluss ist bei ' + E.LIMIT + '.</p><div class="btns">' +
-    (g.done ? '<button class="sec" data-a="ende">Neue Einstellungen</button><button class="pri" data-a="nochmal">Nochmal</button>'
-    : '<button class="sec" data-a="' + (sure ? 'ende' : 'sure') + '">' + (sure ? 'Wirklich beenden?' : 'Partie beenden') + '</button>' + (over ? '<button class="pri" data-a="weiter">Nächste Runde</button>' : '<button class="pri" data-a="zu">Weiterspielen</button>')) + '</div>';
+    (g.done ? '<button class="sec" data-a="' + weg + '">' + (O ? 'Zur Übersicht' : 'Neue Einstellungen') + '</button><button class="pri" data-a="nochmal">Nochmal</button>'
+    : (O && !over ? '<button class="sec" data-a="zurueck">Zur Übersicht</button>' : '') + '<button class="sec" data-a="' + (sure ? O ? 'raus' : 'ende' : 'sure') + '">' + (sure ? O ? 'Wirklich verlassen?' : 'Wirklich beenden?' : O ? 'Tisch verlassen' : 'Partie beenden') + '</button>' +
+      (over ? '<button class="pri" data-a="weiter">Nächste Runde</button>' : '<button class="pri" data-a="zu">Weiterspielen</button>')) + '</div>' + (O && sure ? '<p class="hint">Der Computer spielt dann für dich fertig.</p>' : '');
 }
 function render() {
-  const g = S.g, foc = document.activeElement?.dataset?.c, neu = $('neu')?.value, top = main.scrollTop;
-  $('stand').hidden = !g;
-  main.innerHTML = g ? vTable(g) : vSetup();
-  if (!g) { main.scrollTop = top; if (neu) $('neu').value = neu; }
+  const g = cur(), foc = document.activeElement?.dataset?.c, id = document.activeElement?.id, keep = ['name', 'code'].map(k => [k, $(k)?.value]), top = main.scrollTop, tisch = g && (!O || g.started);
+  $('stand').hidden = !tisch;
+  main.innerHTML = tisch ? vTable(g) : O ? vLobby(g) : S.mode === 'online' ? vOnline() : vSetup();
+  if (!tisch) { main.scrollTop = top; keep.forEach(([k, v]) => { if (v && $(k)) $(k).value = v; }); if (id && $(id)) $(id).focus({ preventScroll: true }); }
   if (foc) main.querySelector('[data-c="' + foc + '"]')?.focus({ preventScroll: true });
-  if (blatt.open && g) blatt.innerHTML = vBlatt(g);
+  if (blatt.open) tisch ? blatt.innerHTML = vBlatt(g) : blatt.close();
 }
-function showBlatt() { sure = false; blatt.innerHTML = vBlatt(S.g); blatt.tabIndex = -1; if (!blatt.open) blatt.showModal(); blatt.focus(); }
+function showBlatt() { sure = false; blatt.innerHTML = vBlatt(cur()); blatt.tabIndex = -1; if (!blatt.open) blatt.showModal(); blatt.focus(); }
 
-/* ---------- Ablauf ---------- */
-function start(pl) {
-  S.g = { pl, rounds: [], d: E.deal(pl.length), done: false };
-  sel = []; shown = null; clearTimeout(timer); save(); render(); main.scrollTop = 0; tick(900);
-}
+/* ---------- Allein: ein Schritt nach dem anderen, damit man zusehen kann ---------- */
+function start(pl) { S.g = { pl, rounds: [], d: E.deal(pl.length), done: false }; S.seen = ''; sel = []; save(); render(); main.scrollTop = 0; tick(900); }
 function put(cards) {
-  const g = S.g; E.play(g.d, cards); sel = [];
-  if (g.d.over) {
-    g.rounds.push([...g.d.out]);
-    const B = E.standing(g.pl.length, g.rounds);
-    if (E.finished(B)) { g.done = true; if (solo(g)) { const v = B[humans(g)[0]]; S.bilanz.n++; if (v >= E.LIMIT) S.bilanz.w++; if (v <= -E.LIMIT) S.bilanz.oa++; } }
-  }
+  const g = S.g; E.turn(g, cards); sel = [];
+  if (g.done) { const v = E.standing(g.pl.length, g.rounds)[0]; S.bilanz.n++; if (v >= E.LIMIT) S.bilanz.w++; if (v <= -E.LIMIT) S.bilanz.oa++; }
   save();
 }
-/* Ein Schritt nach dem anderen, damit man zusehen kann */
 function tick(ms = 1000) {
   clearTimeout(timer);
-  const g = S.g; if (!g || myTurn(g) || solo(g) && tausch(g, viewer(g))) return;
+  const g = S.g; if (O || !g || tausch(g) || dran(g)) return;
   timer = setTimeout(() => {
     if (blatt.open && !g.d.over || document.hidden) return tick(400);
     if (g.d.over) return showBlatt();
     if (g.d.sweep) { E.clear(g.d); save(); } else put(E.botMove(g.d, g.pl[g.d.turn].bot));
-    if (!solo(g) && myTurn(g) && shown !== g.d.turn) shown = null;
     render(); tick(g.d.sweep ? 1500 : g.d.over ? 1300 : 1000);
   }, ms);
 }
+
+/* ---------- Online: der Dienst mischt und spielt, hier kommt nur an, was dieses Handy sehen darf ---------- */
+const SKIP = 45e3, idle = () => O.idle + Date.now() - O.at;
+const token = c => S.tables.find(t => t.code === c)?.token;
+async function api(path, body, tok) {
+  let r, j;
+  try { r = await fetch('/api/paris/' + path, { method: body ? 'POST' : 'GET', headers: { ...(body && { 'content-type': 'application/json' }), ...(tok && { authorization: 'Bearer ' + tok }) }, body: body && JSON.stringify(body) }); j = await r.json(); }
+  catch { throw Error('Keine Verbindung'); }
+  if (!r.ok) throw Object.assign(Error(j.error || 'Da ist etwas schiefgelaufen'), { status: r.status });
+  return j;
+}
+function take(t) {
+  const war = O;
+  if (!t.g) { if (O?.v === t.v) Object.assign(O, { idle: t.idle, wait: t.wait, at: Date.now() }); return; }
+  if (war?.g.id === t.g.id && t.v < war.v) return;
+  O = { ...t, at: Date.now() };
+  const g = O.g, info = g.pl.filter((_, i) => i !== O.me).map(p => p.name).join(', ') || 'noch niemand dabei';
+  const alt = S.tables.find(x => x.code === g.id);
+  S.tables = [{ code: g.id, token: t.token || alt.token, info }, ...S.tables.filter(x => x !== alt)].slice(0, 12); save();
+  if (!g.started || !dran(g) || !sel.every(c => g.d.hands[O.me].includes(c)) || sel.length && !E.legal(g.d, sel)) sel = [];
+  /* Neue Runde, die jemand anderer gestartet hat: Ergebnis schließen. Runde vorbei: kurz liegen lassen, dann zeigen. */
+  if (blatt.open && war?.g.d?.over && !g.d?.over) blatt.close();
+  if (g.d?.over && !(war?.g.d?.over && war.g.rounds.length === g.rounds.length)) { const k = runde(g); setTimeout(() => { if (O && O.g.d?.over && runde(O.g) === k) showBlatt(); }, 1300); }
+}
+function weg(c) { S.tables = S.tables.filter(t => t.code !== c); save(); O = null; if (blatt.open) blatt.close(); }
+/* Eine Aktion zur Zeit; Fehler landen als kurze Meldung */
+async function run(f) { if (busy) return; busy = true; try { await f(); } catch (e) { toast(e.message); if (e.status === 409 && O) { try { take(await api('table/' + O.g.id, null, token(O.g.id))); } catch { } } } finally { busy = false; render(); poll(); } }
+const move = o => run(async () => take(await api('table/' + O.g.id, { ...o, v: O.v }, token(O.g.id))));
+/* Fragt nach, sobald der nächste Schritt fällig ist. Wartet der Tisch auf einen Mitspieler, öfter, wartet er auf mich, seltener. */
+let pt = 0, fehlt = 0;
+function poll(ms) {
+  clearTimeout(pt); if (!O) return;
+  pt = setTimeout(async () => {
+    if (!O || busy || document.hidden) return poll(500);
+    const c = O.g.id, v = O.v, alt = idle() > SKIP;
+    try { const t = await api('table/' + c + '?v=' + v, null, token(c)); fehlt = 0; if (O?.g.id === c && !busy) { take(t); if (O.v !== v || alt !== idle() > SKIP) render(); } }
+    catch (e) { if (e.status === 403 || e.status === 404) { if (O?.g.id === c) { weg(c); toast(e.message); render(); } } else if (++fehlt === 3) toast('Keine Verbindung. Ich versuche es weiter.'); }
+    poll();
+  }, ms ?? (O.wait != null ? Math.max(250, O.wait - (Date.now() - O.at)) + Math.random() * 250 : fehlt ? 3000 : O.g.done || O.g.d && dran(O.g) ? 4000 : O.g.started ? 1200 : 2000));
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(0); });
+function meinName() {
+  const v = ($('name')?.value ?? S.name).trim();
+  if (!v) { $('name')?.focus(); throw Error('Sag zuerst, wie du heißt'); }
+  S.name = v; save(); return v;
+}
+const oeffne = c => run(async () => { O = null; try { take(await api('table/' + c, null, token(c))); } catch (e) { if (e.status === 403 || e.status === 404) weg(c); throw e; } main.scrollTop = 0; });
+const beitreten = c => { if (!/^[a-z0-9]{5}$/.test(c)) return toast('Der Tischcode hat 5 Zeichen'); code = c; if (token(c)) { code = ''; return oeffne(c); } run(async () => { take(await api('table/' + c, { act: 'join', name: meinName() })); code = ''; main.scrollTop = 0; }); };
+const link = () => location.origin + location.pathname + '#tisch=' + O.g.id;
+const einladung = () => 'Komm an meinen Scheiss-Paris-Tisch:\n' + link() + '\n\nOder in der App unter „Paris spielen“ den Tischcode eingeben: ' + O.g.id.toUpperCase();
+function zeigeQR() {
+  const m = window.makeQR(link()), n = m.length + 6, d = document.createElement('dialog');
+  let p = ''; m.forEach((r, y) => r.forEach((v, x) => { if (v) p += 'M' + (x + 3) + ' ' + (y + 3) + 'h1v1h-1z'; }));
+  d.id = 'qr'; d.setAttribute('aria-label', 'QR-Code zum Tisch');
+  d.innerHTML = '<div>In der App unter „Mit Freunden“ scannen oder mit der Handykamera</div><svg viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges"><path d="' + p + '" fill="#0f4d34"/></svg><b>' + O.g.id.toUpperCase() + '</b><button class="sec">Schließen</button>';
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('button')) d.close(); }); d.addEventListener('close', () => d.remove());
+  document.body.append(d); d.showModal();
+}
+
+/* ---------- Bedienung ---------- */
+const spiele = cards => { if (O) return move({ act: 'play', cards }); put(cards); render(); tick(S.g.d.sweep ? 1500 : 900); };
 const ACT = {
-  start() {
-    const H = S.sel.length ? S.sel : ['Du'], W = wirte();
-    /* Menschen und Computer abwechselnd an den Tisch setzen */
-    const pl = [], B = S.bots.map((bot, i) => ({ name: W[i], bot })), P = H.map(name => ({ name }));
-    while (P.length || B.length) { if (P.length) pl.push(P.shift()); if (B.length) pl.push(B.shift()); }
-    start(pl);
-  },
-  pass() { put(null); if (!solo(S.g)) shown = null; render(); tick(S.g.d.sweep ? 1500 : 800); },
-  legen() { if (!E.legal(S.g.d, sel)) return; put([...sel]); if (!solo(S.g)) shown = null; render(); tick(S.g.d.sweep ? 1500 : 1000); },
-  auf() { shown = S.g.d.turn; sel = []; render(); },
-  getauscht() { const g = S.g; g.seen = [...(g.seen || []), viewer(g)]; save(); render(); tick(); },
-  schnell() { const g = S.g; while (!g.d.over && !myTurn(g)) g.d.sweep ? E.clear(g.d) : put(E.botMove(g.d, g.pl[g.d.turn].bot, Math.random, 30, 40)); render(); if (g.d.over) showBlatt(); },
+  start() { const pl = [{ name: 'Du' }]; for (const bot of S.bots) pl.push({ name: E.botName(pl.map(p => p.name)), bot }); start(pl); },
+  pass() { spiele(null); },
+  legen() { if (E.legal(cur().d, sel)) spiele([...sel]); },
+  getauscht() { S.seen = runde(cur()); save(); render(); tick(); },
+  schnell() { const g = S.g; clearTimeout(timer); while (!g.d.over) g.d.sweep ? E.clear(g.d) : put(E.botMove(g.d, g.pl[g.d.turn].bot, Math.random, 30, 40)); render(); showBlatt(); },
   erg: showBlatt,
-  sure() { sure = true; blatt.innerHTML = vBlatt(S.g); },
+  sure() { sure = true; render(); },
   zu() { blatt.close(); },
-  weiter() { blatt.close(); S.g.d = E.deal(S.g.pl.length, Math.random, S.g.rounds.at(-1)); S.g.seen = []; sel = []; shown = null; save(); render(); tick(); },
-  nochmal() { blatt.close(); start(S.g.pl); },
-  ende() { blatt.close(); clearTimeout(timer); S.g = null; save(); render(); }
+  weiter() { blatt.close(); if (O) return move({ act: 'next' }); S.g.d = E.deal(S.g.pl.length, Math.random, S.g.rounds.at(-1)); sel = []; save(); render(); tick(); },
+  nochmal() { blatt.close(); if (O) return move({ act: 'again' }); start(S.g.pl); },
+  ende() { blatt.close(); clearTimeout(timer); S.g = null; save(); render(); },
+  table() { run(async () => { take(await api('table', { name: meinName(), bots: [] })); main.scrollTop = 0; }); },
+  scan() { scanTisch(beitreten); },
+  bot() { move({ act: 'bot', level: 2 }); },
+  ostart() { move({ act: 'start' }); },
+  skip() { move({ act: 'skip' }); },
+  back() { move({ act: 'back' }); },
+  qr: zeigeQR,
+  copy() { navigator.clipboard.writeText(link()).then(() => toast('Link kopiert'), () => toast(link())); },
+  zurueck() { O = null; sure = false; clearTimeout(pt); if (blatt.open) blatt.close(); render(); main.scrollTop = 0; },
+  raus() { sure = false; const c = O.g.id; run(async () => { await api('table/' + c, { act: 'leave' }, token(c)); weg(c); }); }
 };
 /* Tipp auf eine Karte nimmt gleich alle nötigen gleichen dazu; einzelne lassen sich wieder abwählen */
 function pick(c) {
-  const d = S.g.d, r = E.rank(c), same = d.hands[d.turn].filter(x => E.rank(x) === r), n = d.top ? d.top.cards.length : same.length;
+  const d = cur().d, r = E.rank(c), same = d.hands[me()].filter(x => E.rank(x) === r), n = d.top ? d.top.cards.length : same.length;
   if (sel.includes(c)) sel = d.top ? [] : sel.filter(x => x !== c);
   else if (!d.top && sel.length && E.rank(sel[0]) === r) sel.push(c);
   else sel = [c, ...same.filter(x => x !== c)].slice(0, n);
@@ -175,15 +244,20 @@ document.addEventListener('click', e => {
   const D = b.dataset;
   if (D.a) return ACT[D.a]();
   if (D.c) return pick(+D.c);
-  if (D.set) { const [k, v] = D.set.split(':'); if (k === 'bots') S.bots = Array.from({ length: +v }, (_, i) => S.bots[i] || S.bots.at(-1) || 2); else S.bots[k.slice(1)] = +v; save(); return render(); }
-  if (D.n) { S.sel = S.sel.includes(D.n) ? S.sel.filter(x => x !== D.n) : [...S.sel, D.n]; save(); return render(); }
+  if (D.t) return oeffne(D.t);
+  if (D.kick) return move({ act: 'kick', i: +D.kick });
+  if (D.set) {
+    const [k, v] = D.set.split(':');
+    if (/^o\d/.test(k)) return move({ act: 'level', i: +k.slice(1), level: +v });
+    if (k === 'mode') S.mode = v; else if (k === 'bots') S.bots = Array.from({ length: +v }, (_, i) => S.bots[i] || S.bots.at(-1) || 2); else S.bots[k.slice(1)] = +v;
+    save(); return render();
+  }
   if (b.id === 'stand') showBlatt();
 });
-document.addEventListener('submit', e => {
-  e.preventDefault(); const v = $('neu').value.trim(); if (!v) return;
-  if (!S.names.includes(v)) S.names.unshift(v); if (!S.sel.includes(v)) S.sel.push(v);
-  $('neu').value = ''; save(); render();
-});
-blatt.addEventListener('close', () => { if (S.g) render(); });
+document.addEventListener('submit', e => { e.preventDefault(); beitreten($('code').value.trim().toLowerCase()); });
+document.addEventListener('change', e => { if (e.target.id === 'name') { S.name = e.target.value.trim(); save(); } });
+blatt.addEventListener('close', () => { sure = false; if (cur()) render(); });
 render(); tick();
+/* Einladung zu einem Tisch: Ist der Name schon bekannt, gleich hinsetzen */
+if (code && (S.name || token(code))) beitreten(code);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js').catch(() => {});

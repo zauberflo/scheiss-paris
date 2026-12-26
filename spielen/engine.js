@@ -1,12 +1,12 @@
 /* Regeln von Scheiss Paris zum Spielen in der App, ohne Oberfläche.
    Karte = Farbe * 9 + Rang. Farben: 0 Eichel, 1 Schelle, 2 Herz, 3 Laub. Ränge: 0 = Sechser … 8 = Ass. */
-export const RANKS = 9, ASS = 8, WELI = 9, MAXP = 9, LIMIT = 10;
+export const RANKS = 9, ASS = 8, WELI = 9, MAXP = 6, LIMIT = 10;
 export const rank = c => c % 9, suit = c => Math.floor(c / 9);
 export const rankName = (r, n = 1) => n > 1 && r > 6 ? ['Könige', 'Asse'][r - 7] : ['Sechser', 'Siebner', 'Achter', 'Neuner', 'Zehner', 'Unter', 'Ober', 'König', 'Ass'][r];
 const ALL = Array.from({ length: 36 }, (_, c) => c);
 
-/* Alle bekommen gleich viele Karten. Geht es mit 36 nicht auf, kommt der Weli weg, reicht das nicht (8 Spieler), alle Sechser. */
-export const deckFor = n => 36 % n === 0 ? ALL : 35 % n === 0 ? ALL.filter(c => c !== WELI) : ALL.filter(c => rank(c) !== 0);
+/* Alle bekommen gleich viele Karten. Zu fünft geht es mit 36 nicht auf, dann kommt der Weli weg. */
+export const deckFor = n => 36 % n ? ALL.filter(c => c !== WELI) : ALL;
 
 export function shuffle(a, rand = Math.random) {
   a = [...a];
@@ -89,7 +89,16 @@ export function award(n, place) {
 export const standing = (n, rounds) => { const B = Array(n).fill(0); for (const o of rounds) o.forEach((p, i) => { const a = award(n, i + 1); B[p] += a.t - a.s; }); return B; };
 export const finished = B => B.some(v => Math.abs(v) >= LIMIT);
 
+/* Ein Zug in einer Partie g = {pl, rounds, d, done}: Ist die Runde aus, kommt sie in die Wertung */
+export function turn(g, cards) {
+  play(g.d, cards);
+  if (g.d.over) { g.rounds.push([...g.d.out]); g.done = finished(standing(g.pl.length, g.rounds)); }
+}
+
 /* ---------- Computergegner ---------- */
+/* Namen der Computer, der nächste freie ist dran */
+const WIRTE = ['Gebhard', 'Rosl', 'Xaver', 'Vreni', 'Seppl', 'Kathi', 'Luggi', 'Burga', 'Tone', 'Marile', 'Hannes'];
+export const botName = taken => WIRTE.find(w => !taken.some(t => t.toLowerCase() === w.toLowerCase()));
 export const BOTS = { 1: 'Leicht', 2: 'Normal', 3: 'Stark' };
 
 /* Faustregeln: niedrige Karten zuerst, Gleiche zusammenlassen, hohe Karten nicht zu früh hergeben */

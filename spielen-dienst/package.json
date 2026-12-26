@@ -1,0 +1,12 @@
+{
+  "name": "paris-spielen",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.mjs",
+    "start": "node tools/serve.mjs",
+    "build": "node tools/build.mjs",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": { "miniflare": "4.20260730.0", "wrangler": "4.177.0" }
+}

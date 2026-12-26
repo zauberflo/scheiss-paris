@@ -2,9 +2,10 @@
 <html lang="de" data-spiel="spielen">
 <head>
 <meta charset="utf-8">
+<script>window.EINLADUNG=(/^#tisch=([a-z0-9]{5})$/i.exec(location.hash)||[])[1]?.toLowerCase()</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Paris spielen!</title>
-<meta name="description" content="Scheiss Paris! mit Vorarlberger Jasskarten gegen den Computer spielen.">
+<meta name="description" content="Scheiss Paris! mit Vorarlberger Jasskarten spielen, gegen den Computer oder mit Freunden, jeder am eigenen Handy.">
 <meta name="theme-color" content="#0f4d34">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -22,7 +23,9 @@
 <main></main>
 <div id="toast" role="status"></div>
 <dialog id="blatt"></dialog>
+<script src="../qrcode.js"></script>
 <script src="../spiele.js"></script>
+<script src="../scanner.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

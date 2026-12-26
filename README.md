@@ -8,9 +8,10 @@ Läuft im Handy-Browser, lässt sich auf den Home-Bildschirm legen und funktioni
 Ein Tipp auf den Titel oben links öffnet die Spielauswahl (`spiele.js`). Die App startet mit dem zuletzt gespielten Spiel.
 
 - **Scheiss Paris!** liegt in `index.html`.
-- **Paris spielen!** liegt im Ordner `spielen/`: Scheiss Paris mit Karten in der App, gegen 0–8 Computergegner in drei Stärken und auf Wunsch
-  mit mehreren Leuten, die das Handy weitergeben. Läuft ganz ohne Dienst. Die Regeln stehen in `engine.js`, die selbst gezeichneten
-  Karten in `karten.js`. Tests: `npm test` in `spielen/`. Die Partien dort zählen nicht in der Bestenliste der Strichliste.
+- **Paris spielen!** liegt im Ordner `spielen/`: Scheiss Paris mit Karten in der App, 2 bis 6 Spieler. Allein gegen Computer in drei Stärken
+  (ganz ohne Dienst) oder mit Freunden, jeder am eigenen Handy. Die Regeln stehen in `engine.js`, die selbst gezeichneten Karten in `karten.js`.
+  Online-Tische laufen über den Cloudflare-Worker `paris-spielen` unter `/api/paris/`, Quelltext in [`spielen-dienst/`](spielen-dienst/README.md).
+  Die Partien dort zählen nicht in der Bestenliste der Strichliste.
 - **Scheiss Kniffel!** liegt im Ordner `kniffel/`. Partien an einem Handy laufen ganz ohne Dienst. Konten, Online-Tische und
   Online-Bestenliste kommen vom Cloudflare-Worker `kniffel` (derselbe wie auf kniffel.fglab.dev). Die App ruft ihn unter
   `/api/` auf. Dafür braucht es in Cloudflare die Worker-Route `scheiss-paris.fglab.dev/api/*` → `kniffel`.

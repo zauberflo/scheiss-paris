@@ -5,16 +5,16 @@ const C = (s, r) => s * 9 + r;
 const round = (hands, turn = 0) => ({ hands, turn, top: null, passes: 0, act: hands.map(() => null), played: [], out: [], sweep: false, over: false });
 
 test('Gleich viele Karten für alle, Weli nur weg, wenn es sonst nicht aufgeht', () => {
-  const size = { 2: 18, 3: 12, 4: 9, 5: 7, 6: 6, 7: 5, 8: 4, 9: 4 };
-  for (let n = 2; n <= 9; n++) {
+  const size = { 2: 18, 3: 12, 4: 9, 5: 7, 6: 6 };
+  for (let n = 2; n <= E.MAXP; n++) {
     const d = E.deal(n, rng(n)), all = d.hands.flat();
     d.hands.forEach(h => a.equal(h.length, size[n])); a.equal(new Set(all).size, all.length);
-    a.equal(all.includes(E.WELI), ![5, 7, 8].includes(n));
+    a.equal(all.includes(E.WELI), n !== 5);
     if (all.includes(E.WELI)) a.ok(d.hands[d.turn].includes(E.WELI));
   }
 });
 test('Ab der zweiten Runde: Tausch, dann beginnt das Oberarschloch', () => {
-  for (let n = 2; n <= 9; n++) for (let k = 0; k < 20; k++) {
+  for (let n = 2; n <= E.MAXP; n++) for (let k = 0; k < 20; k++) {
     const prev = E.shuffle([...Array(n).keys()], rng(k + 1)), a0 = E.deal(n, rng(k)).hands, d = E.deal(n, rng(k), prev), [hi, lo] = [prev[0], prev.at(-1)];
     a.equal(d.turn, lo); a.equal(d.swap.length, n >= 4 ? 4 : 2);
     d.hands.forEach((h, i) => a.equal(h.length, a0[i].length)); a.deepEqual(d.hands.flat().sort(), a0.flat().sort());
@@ -54,8 +54,12 @@ test('Wertung ist dieselbe wie in der Strichliste', () => {
   const award = new Function(src + 'return award')();
   for (let n = 2; n <= 9; n++) for (let p = 1; p <= n; p++) a.deepEqual(E.award(n, p), award(n, p));
 });
+test('Partie endet bei 10 Strichen oder 10 Säcken, beides hebt sich auf', () => {
+  a.deepEqual(E.standing(5, [[0, 1, 2, 3, 4], [4, 3, 2, 1, 0]]), [0, 0, 0, 0, 0]); a.deepEqual(E.standing(5, [[0, 1, 2, 3, 4]]), [2, 1, 0, -1, -2]);
+  const r = [0, 1, 2, 3]; a.ok(!E.finished(E.standing(4, Array(4).fill(r)))); a.ok(E.finished(E.standing(4, Array(5).fill(r))));
+});
 test('Ganze Runden laufen mit allen Stärken durch', () => {
-  for (let n = 2; n <= 9; n++) for (let l = 1; l <= 3; l++) for (let k = 0; k < (l === 3 ? 2 : 60); k++) {
+  for (let n = 2; n <= E.MAXP; n++) for (let l = 1; l <= 3; l++) for (let k = 0; k < (l === 3 ? 2 : 60); k++) {
     const r = rng(n * 1000 + l * 100 + k), d = E.deal(n, r); let s = 0;
     while (!d.over) { a.ok(++s < 500); d.sweep ? E.clear(d) : E.play(d, E.botMove(d, l, r, 8, 1e9)); }
     a.deepEqual([...d.out].sort(), [...Array(n).keys()]);

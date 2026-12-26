@@ -1,4 +1,4 @@
-/* QR-Code eines Tisches mit der Kamera lesen, für beide Spiele. scanTisch(join) ruft join(code) auf, wenn der Code zu
+/* QR-Code eines Tisches mit der Kamera lesen, für alle Spiele. scanTisch(join) ruft join(code) auf, wenn der Code zu
    diesem Spiel gehört. Einladungen zum anderen Spiel öffnen dieses. Das Bild verlässt das Handy nicht. */
 {
 const root = new URL('.', document.currentScript.src), hier = document.documentElement.dataset.spiel;
@@ -18,7 +18,7 @@ const lies = t => {
   let u; try { u = new URL(t); } catch (e) { return null; }
   const m = /^#tisch=([a-z0-9-]{5,40})$/i.exec(u.hash);
   if (!m || ![location.hostname, 'scheiss-paris.fglab.dev', 'kniffel.fglab.dev', 'zauberflo.github.io'].includes(u.hostname)) return null;
-  return { spiel: u.hostname === 'kniffel.fglab.dev' || /\/kniffel\//.test(u.pathname) ? 'kniffel' : 'paris', code: m[1].toLowerCase() };
+  return { spiel: u.hostname === 'kniffel.fglab.dev' ? 'kniffel' : /\/(kniffel|spielen)\//.exec(u.pathname)?.[1] || 'paris', code: m[1].toLowerCase() };
 };
 let lib;
 const jsqr = () => lib ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = root + 'jsqr.js'; s.onload = () => ok(window.jsQR); s.onerror = () => { lib = null; no(Error()); }; document.head.append(s); });
@@ -44,7 +44,7 @@ window.scanTisch = async join => {
         const r = qr(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' });
         if (r?.data) {
           const e = lies(r.data);
-          if (e) { d.close(); if (e.spiel === hier) join(e.code); else location.href = root + (e.spiel === 'kniffel' ? 'kniffel/' : '') + '#tisch=' + e.code; return; }
+          if (e) { d.close(); if (e.spiel === hier) join(e.code); else location.href = root + (e.spiel === 'paris' ? '' : e.spiel + '/') + '#tisch=' + e.code; return; }
           say('Das ist keine Einladung zu einem Tisch.');
         }
       }
