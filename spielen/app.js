@@ -196,7 +196,7 @@ function meinName() {
 const oeffne = c => run(async () => { O = null; try { take(await api('table/' + c, null, token(c))); } catch (e) { if (e.status === 403 || e.status === 404) weg(c); throw e; } main.scrollTop = 0; });
 const beitreten = c => { if (!/^[a-z0-9]{5}$/.test(c)) return toast('Der Tischcode hat 5 Zeichen'); code = c; if (token(c)) { code = ''; return oeffne(c); } run(async () => { take(await api('table/' + c, { act: 'join', name: meinName() })); code = ''; main.scrollTop = 0; }); };
 const link = () => location.origin + location.pathname + '#tisch=' + O.g.id;
-const einladung = () => 'Komm an meinen Scheiss-Paris-Tisch:\n' + link() + '\n\nOder in der App unter „Paris spielen“ den Tischcode eingeben: ' + O.g.id.toUpperCase();
+const einladung = () => 'Komm an meinen Scheiss-Paris-Tisch:\n' + link() + '\n\nOder in der App unter „Scheiss Paris spielen“ den Tischcode eingeben: ' + O.g.id.toUpperCase();
 function zeigeQR() {
   const m = window.makeQR(link()), n = m.length + 6, d = document.createElement('dialog');
   let p = ''; m.forEach((r, y) => r.forEach((v, x) => { if (v) p += 'M' + (x + 3) + ' ' + (y + 3) + 'h1v1h-1z'; }));

@@ -1,4 +1,4 @@
-# Online-Dienst von „Paris spielen“
+# Online-Dienst von „Scheiss Paris spielen“
 
 Online-Tische, an denen jeder am eigenen Handy spielt. Eigener Cloudflare-Worker `paris-spielen` mit eigener D1-Datenbank
 `paris-spielen`, getrennt von Kniffel. Die App ruft ihn unter `/api/paris/` auf.
