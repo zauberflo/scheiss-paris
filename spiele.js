@@ -2,7 +2,7 @@
    Ein weiteres Spiel braucht einen eigenen Ordner, einen Eintrag hier, data-spiel am <html> und seine Dateien in sw.js. */
 {
 const SPIELE = [
-  { id: 'paris', url: '', icon: 'icon-192-v2.png', name: 'Scheiss <span>Paris!</span>', text: 'Strichliste fürs Kartenspiel' },
+  { id: 'paris', url: '', icon: 'strichliste.svg', name: 'Scheiss <span>Paris!</span>', text: 'Strichliste fürs Kartenspiel' },
   { id: 'spielen', url: 'spielen/', icon: 'spielen/icon.svg', name: 'Scheiss Paris <span>spielen!</span>', text: 'Gegen Computer oder mit Freunden' },
   { id: 'kniffel', url: 'kniffel/', icon: 'kniffel/icon.svg', name: 'Scheiss <span>Kniffel!</span>', text: 'Würfelspiel, auch online' }
 ];
