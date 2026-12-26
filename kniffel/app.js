@@ -144,7 +144,7 @@ function vGame(c) {
 }
 const optText = o => (o.dice === 'echt' ? 'echte Würfel' : 'App würfelt') + (o.joker ? ', weitere Kniffel zählen' : '');
 function vLobby(g) {
-  return '<h2>Tisch ' + g.id.toUpperCase() + '</h2><div class="cols"><div><div class="card"><div class="hint">Tischcode zum Weitergeben</div><div class="code">' + g.id.toUpperCase() + '</div><div class="btns"><button class="wa" data-a="invite">Mitspieler einladen</button><button class="sec" data-a="copy">Link kopieren</button></div>' +
+  return '<h2>Tisch ' + g.id.toUpperCase() + '</h2><div class="cols"><div><div class="card"><div class="hint">Tischcode zum Weitergeben</div><div class="code">' + g.id.toUpperCase() + '</div><div class="btns">' + waLink(inviteText()) + '<button class="sec" data-a="invite">Anders teilen</button><button class="sec" data-a="copy">Link kopieren</button></div>' +
     '<p class="hint" style="margin-bottom:0">Wer die App schon als Icon am iPhone hat, gibt dort einfach den Tischcode ein.</p></div></div><div><div class="card"><h3>Am Tisch (' + g.pl.length + ' von ' + E.MAXP + ')</h3>' + g.pl.map((p, i) => '<div class="item"><span><b>' + esc(p.name) + '</b><small>' + (p.bot ? 'Computer, ' + E.BOTS[p.bot].l : i === O.me ? 'das bist du' : 'Mitspieler') + '</small></span>' + (g.host && i !== O.me ? '<button class="ghost" data-kick="' + i + '" aria-label="' + esc(p.name) + ' entfernen">✕</button>' : '') + '</div>').join('') +
     (g.host ? '<h3>Computer dazusetzen</h3><div class="chips">' + [1, 2, 3].map(b => '<button class="chip" data-bot="' + b + '">' + E.BOTS[b].name + ' <small>' + E.BOTS[b].l + '</small></button>').join('') + '</div><div class="btns"><button class="pri" data-a="start"' + (g.pl.length < 2 ? ' disabled' : '') + '>Partie starten</button></div>' : '<p class="hint">Gleich geht es los. Starten kann, wer den Tisch eröffnet hat.</p>') +
     '<p class="hint">Gespielt wird so: ' + optText(g.opt) + '.</p><div class="btns"><button class="sec" data-a="back">Zur Übersicht</button><button class="sec" data-a="leave">' + (ui.sure === 'leave' ? 'Wirklich verlassen?' : 'Tisch verlassen') + '</button></div></div></div></div>';
@@ -249,9 +249,12 @@ function botStep() {
 }
 
 /* ---------- Bedienung ---------- */
-async function share(t) { if (navigator.share) { try { await navigator.share({ text: t }); } catch { } } else open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); }
+/* Einladung direkt an WhatsApp übergeben, ohne Umweg über das Teilen-Menü des iPhones */
+const waLink = t => '<a class="wa abtn" href="https://wa.me/?text=' + encodeURIComponent(t) + '" target="_blank" rel="noopener">Per WhatsApp einladen</a>';
+async function share(t) { if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) { if (e.name !== 'AbortError') toast('Teilen hat nicht geklappt'); } } else open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); }
 const copy = t => navigator.clipboard.writeText(t).then(() => toast('Kopiert'), () => toast('Kopieren geht hier nicht'));
 const link = () => location.origin + location.pathname + '#tisch=' + O.g.id;
+const inviteText = () => 'Komm an meinen Kniffel-Tisch:\n' + link() + '\n\nOder in der App den Tischcode eingeben: ' + O.g.id.toUpperCase();
 const sure = (k, f) => { if (ui.sure === k) { ui.sure = null; f(); } else { ui.sure = k; render(); } };
 const join = code => run(async () => { O = null; take(await api('table/' + code, { act: 'join' })); ui.invite = ''; });
 function start(pl, opt) { const g = E.newGame(uid(), pl, opt); S.games[g.id] = g; ui.fin = ui.undo = ui.plan = null; clearTurn(); save(); render(); }
@@ -276,7 +279,7 @@ const A = {
   leave() { sure('leave', () => move({ act: 'leave' })); },
   skip() { move({ act: 'skip' }); }, start() { move({ act: 'start' }); },
   table() { run(async () => { O = null; take(await api('table', { opt: { dice: pref.dice, joker: pref.joker }, bots: ui.bots })); }); },
-  invite() { share('Komm an meinen Kniffel-Tisch:\n' + link() + '\n\nOder in der App den Tischcode eingeben: ' + O.g.id.toUpperCase()); },
+  invite() { share(inviteText()); },
   copy() { copy(link()); }, copyrec() { copy(ui.recovery); }, recok() { ui.recovery = ''; if (ui.invite) { ui.tab = 'spiel'; join(ui.invite); } else render(); },
   edit() { ui.edit = !ui.edit; render(); },
   logout() { const f = api('logout', {}).catch(() => {}); f.finally(() => { K = null; O = null; mine = null; ui.recovery = ''; write('kniffel.konto', null); render(); }); }
