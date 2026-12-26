@@ -1,7 +1,12 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-spiel="paris">
 <head>
 <meta charset="utf-8">
+<script>
+/* Zuletzt gespieltes Spiel der Sammlung öffnen. Einladungslinks (#tisch=…) bleiben hier. */
+window.EINLADUNG=/^#tisch=/.test(location.hash);
+try{if(!EINLADUNG&&localStorage.getItem('spiele.letztes')==='kniffel')location.replace('kniffel/')}catch(e){}
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Scheiss Paris!</title>
 <meta name="description" content="Strichliste für Scheiss Paris! – Striche, Säcke, Partien und Bestenliste.">
@@ -39,7 +44,7 @@ button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px
 header{background:var(--felt);color:#f6f0df;padding:calc(env(safe-area-inset-top) + 14px) max(18px,var(--r)) 16px max(18px,var(--l));display:flex;align-items:center;gap:12px;flex:none;z-index:4}
 header img{width:34px;height:34px;border-radius:9px}
 header h1{font:400 26px/1.05 "Alfa Slab One",Georgia,serif;margin:0;flex:1;letter-spacing:.5px}
-header h1 span{color:var(--gold)}
+header h1 span span{color:var(--gold)}
 main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px max(14px,var(--r),calc((100% - 612px)/2)) 28px max(14px,var(--l),calc((100% - 612px)/2))}
 nav{flex:none;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:0 var(--r) env(safe-area-inset-bottom) var(--l);z-index:5}
 nav button{background:none;color:var(--mute);border-radius:0;min-height:60px;font-size:13px;line-height:1.2;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
@@ -74,7 +79,7 @@ select{width:100%}
 #toast{width:max-content;max-width:min(420px,90vw - var(--l) - var(--r));text-align:center;position:fixed;left:calc(50% + (var(--l) - var(--r))/2);bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d1a14;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.on{opacity:1}
 </style>
-<header><img src="icon-192.png" alt=""><h1>Scheiss <span>Paris!</span></h1><button id="sync" aria-label="Tisch anzeigen"></button></header>
+<header><h1><button id="spiele" aria-haspopup="dialog" title="Spiel wechseln"><img src="icon-192.png" alt=""><span class="t">Scheiss <span>Paris!</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></h1><button id="sync" aria-label="Tisch anzeigen"></button></header>
 <main>
 <section id="v-spiel"></section>
 <section id="v-partien" hidden></section>
@@ -236,6 +241,7 @@ placeNav();const ro=new ResizeObserver(placeNav);[probe,...probe.children].forEa
 <input type="file" id="imp" accept="application/json,.json" hidden>
 <script src="config.js"></script>
 <script src="qrcode.js"></script>
+<script src="spiele.js"></script>
 <script>
 {
 const LOCAL='scheissparis.v1',MINR=15,K=32,BASE=1000,CFG=window.FIREBASE_CONFIG||null;
