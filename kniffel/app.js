@@ -142,17 +142,17 @@ const lastMove = g => { if (!g.pl.some(p => p.last)) return null; const p = g.pl
 function vGame(c) {
   const g = c.g;
   if (c.on && !g.started) return vLobby(g);
-  if (g.done) return '<div class="cols"><div><div class="felt"><div class="hd"><b style="color:var(--gold);font-size:24px">Partie vorbei!</b></div>' + rank(g) + '<div class="btns">' + '<button class="pri" data-a="again">' + 'Nochmal' + '</button>' + '<button class="wa" data-share="' + g.id + '">Teilen</button><button class="sec" data-a="close">Fertig</button></div></div></div><div>' + sheet(g) + (c.on && !g.arch ? verwalten(g) : '') + '</div></div>';
+  if (g.done) return '<div class="cols"><div><div class="felt"><div class="hd"><b style="color:var(--gold);font-size:24px">Partie vorbei!</b></div>' + rank(g) + '<div class="btns">' + '<button class="pri" data-a="again">' + 'Nochmal' + '</button>' + '<button class="wa" data-share="' + g.id + '">Teilen</button><button class="sec" data-a="close">Fertig</button>' + '</div>' + (c.on && !g.arch ? '<div class="btns"><button class="sec" data-a="leave">' + (ui.sure === 'leave' ? 'Wirklich verlassen?' : 'Tisch verlassen') + '</button></div>' : '') + '</div></div><div>' + sheet(g) + (c.on && !g.arch ? verwalten(g) : '') + '</div></div>';
   const l = lastMove(g);
   return '<div class="cols g"><div class="a">' + tray(c) + (l || ui.undo?.id === g.id ? '<div class="lastm"><span class="hint">' + (l ? esc(l.p.name) + ': ' + (l.v ? E.CATS[l.k] + ', <b>' + l.v + '</b>' : E.CATS[l.k] + ' gestrichen') : '') + '</span>' + (!c.on && ui.undo?.id === g.id ? '<button class="ghost" data-a="undo">Zurücknehmen</button>' : '') + '</div>' : '') + '</div><div class="b">' + tiles(c) + '</div><div class="c">' + sheet(g) +
     '<div class="btns" style="margin-top:0"><button class="sec" data-share="' + g.id + '">Zwischenstand teilen</button>' + (c.on ? '<button class="sec" data-a="back">Zur Übersicht</button><button class="sec" data-a="leave">' + (ui.sure === 'leave' ? 'Wirklich aussteigen?' : 'Aussteigen') + '</button>' : '<button class="sec" data-a="quit">' + (ui.sure === 'quit' ? 'Wirklich verwerfen?' : 'Partie abbrechen') + '</button>') + '</div>' + (c.on ? '<p class="hint">Steigst du aus, spielt der Computer für dich weiter und die Partie zählt als verloren.</p>' + verwalten(g) : '') + '</div></div>';
 }
 const optText = o => (o.dice === 'echt' ? 'echte Würfel' : 'App würfelt') + (o.joker ? ', weitere Kniffel zählen' : '');
 const letzte = g => g.last ? '<div class="felt"><div class="hd"><b>Letzte Partie</b></div><ol class="rk">' + g.last.map(r => '<li><span class="p">' + r.rank + '</span><span class="nm">' + esc(r.name) + '</span><span class="v">' + r.sum + '</span></li>').join('') + '</ol></div>' : '';
-const rolle = (g, p, i) => (p.gone ? 'ausgestiegen' : p.bot ? 'Computer, ' + E.BOTS[p.bot].l : i === O.me ? 'das bist du' : 'Mitspieler') + (i === g.hostI ? ', Admin' : '');
+const rolle = (g, p, i) => (p.gone ? 'ausgestiegen' : p.left ? 'hat den Tisch verlassen' : p.bot ? 'Computer, ' + E.BOTS[p.bot].l : i === O.me ? 'das bist du' : 'Mitspieler') + (i === g.hostI ? ', Admin' : '');
 /* Admin: Passwort, Mitspieler entfernen, Admin weitergeben. Alle am Tisch: Adresse für Anzeigen. */
 function verwalten(g) {
-  const L = g.pl.map((p, i) => ({ p, i })).filter(({ p, i }) => i !== O.me && !p.bot);
+  const L = g.pl.map((p, i) => ({ p, i })).filter(({ p, i }) => i !== O.me && !p.bot && !p.left);
   return (g.host ? '<details class="card" id="dverw"><summary>Tisch verwalten</summary><p>Du bist Admin. ' + (g.pw ? 'Der Tisch hat ein Passwort. Neue Mitspieler brauchen Tischcode und Passwort.' : 'Ohne Passwort kann jeder beitreten, der den Tischcode kennt.') + '</p><form class="f" id="tpf"><label>' + (g.pw ? 'Neues Passwort' : 'Passwort') + '<input id="tpw" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="60" placeholder="mindestens 6 Zeichen" required></label><button class="sec">Passwort speichern</button></form>' +
     (g.pw ? '<button class="ghost" data-a="pwoff">' + (ui.sure === 'pwoff' ? 'Wirklich entfernen?' : 'Passwort entfernen') + '</button>' : '') +
     (L.length ? '<h3>Mitspieler</h3>' + L.map(({ p, i }) => '<div class="item"><span><b>' + esc(p.name) + '</b></span><button class="ghost" data-adm="' + i + '">' + (ui.sure === 'adm' + i ? 'Wirklich?' : 'Zum Admin machen') + '</button>' + (g.started && !g.done ? '<button class="ghost" data-raus="' + i + '">' + (ui.sure === 'raus' + i ? 'Wirklich?' : 'Entfernen') + '</button>' : '') + '</div>').join('') + (g.started && !g.done ? '<p>Für entfernte Mitspieler spielt der Computer weiter.</p>' : '') : '') + '</details>' : '') +
@@ -173,7 +173,7 @@ const botChips = () => '<div class="chips">' + [1, 2, 3].map(b => { const n = ui
 const optForm = () => '<h3>Würfel</h3>' + seg('dice', pref.dice, [['app', 'App würfelt'], ['echt', 'Echte Würfel']]) + '<div class="hint">' + (pref.dice === 'app' ? 'Der Würfel-Simulator würfelt, du tippst an, was liegen bleibt.' : 'Ihr würfelt am Tisch und tippt den fertigen Wurf ein. Computergegner würfeln weiter in der App.') + '</div><label class="chk"><input type="checkbox" id="joker"' + (pref.joker ? ' checked' : '') + '><span>Weitere Kniffel zählen (50 Extrapunkte und Joker)</span></label>';
 const SCAN = '<div class="btns"><button class="sec" type="button" data-a="scan">QR-Code scannen</button></div>';
 /* Beendete Tische bleiben zwei Wochen in der Liste, damit dieselbe Runde weiterspielen kann */
-const offen = t => !t.g.arch && (!t.g.done || Date.now() - t.g.ended < 12096e5);
+const offen = t => !t.g.arch && !t.g.pl[t.me]?.left && (!t.g.done || Date.now() - t.g.ended < 12096e5);
 function vStart() {
   let h = '<div class="cols"><div>' + HERO + seg('mode', pref.mode, [['hier', 'An diesem Handy'], ['online', 'Online']]);
   if (pref.mode === 'hier') {
@@ -185,7 +185,8 @@ function vStart() {
   else if (ui.need) h += '<div class="card"><h3>🔒 Tisch ' + esc(ui.need.toUpperCase()) + '</h3><div class="hint">Dieser Tisch ist mit einem Passwort geschützt. Frag den Admin des Tisches danach.</div><form class="f" id="jpf"><label>Passwort<input id="jpw" type="password" autocomplete="off" required></label><button class="pri"' + (ui.busy ? ' disabled' : '') + '>Beitreten</button></form><button class="ghost" data-a="needoff">Abbrechen</button></div>';
   else {
     const run = (mine || []).filter(offen);
-    h += (offline ? '<p class="err">Gerade keine Verbindung.</p>' : '') + (run.length ? '<div class="card"><h3>Deine Tische</h3>' + run.map(t => { const g = t.g, my = !g.done && g.started && g.turn === t.me; return '<button class="item' + (my ? ' me' : '') + '" data-tab="' + g.id + '"><span><b>' + g.pl.map(p => esc(p.name)).join(', ') + '</b><small>' + (g.done ? 'Partie vorbei' : !g.started ? 'wartet auf den Start' : my ? 'Du bist dran' : esc(g.pl[g.turn].name) + ' ist dran') + ', Tisch ' + g.id.toUpperCase() + '</small></span>›</button>'; }).join('') + '</div>' : '') +
+    h += (offline ? '<p class="err">Gerade keine Verbindung.</p>' : '') + (run.length ? '<div class="card"><h3>Deine Tische</h3>' + run.map(t => { const g = t.g, my = !g.done && g.started && g.turn === t.me, x = ui.tedit; return (x ? '<div class="item">' : '<button class="item' + (my ? ' me' : '') + '" data-tab="' + g.id + '">') + '<span><b>' + g.pl.map(p => esc(p.name)).join(', ') + '</b><small>' + (g.done ? 'Partie vorbei' : !g.started ? 'wartet auf den Start' : my ? 'Du bist dran' : esc(g.pl[g.turn].name) + ' ist dran') + ', Tisch ' + g.id.toUpperCase() + '</small></span>' + (x ? '<button class="ghost" data-weg="' + g.id + '" aria-label="Tisch ' + g.id.toUpperCase() + ' entfernen">' + (ui.sure === 'weg' + g.id ? 'Wirklich?' : 'Entfernen') + '</button></div>' : '›</button>'); }).join('') +
+      (ui.tedit && run.some(t => t.g.started && !t.g.done) ? '<p class="hint">Läuft die Partie noch, spielt der Computer für dich weiter und sie zählt als verloren.</p>' : '') + '<button class="ghost" data-a="tedit">' + (ui.tedit ? 'Fertig' : 'Tische entfernen') + '</button></div>' : '') +
       '<div class="card"><h3>Mit Tischcode beitreten</h3><form class="row" id="joinf"><input id="tc" aria-label="Tischcode" placeholder="Tischcode" maxlength="5" autocapitalize="none" autocomplete="off" spellcheck="false" value="' + esc(ui.invite) + '"><button class="pri">Beitreten</button></form>' + SCAN + '</div>' +
       '<div class="card"><h3>Neuen Tisch eröffnen</h3><h3>Computer</h3>' + botChips() + optForm() + '<div class="btns"><button class="pri" data-a="table">Tisch eröffnen</button></div><p class="hint" style="margin-bottom:0">In die Online-Bestenliste kommen Partien mit mindestens zwei Menschen, bei denen die App würfelt.</p></div>';
   }
@@ -355,12 +356,12 @@ const A = {
   scan() { scanTisch(c => { if (!/^[a-z0-9]{5}$/.test(c)) return toast('Diesen Tisch gibt es nicht'); pref.mode = 'online'; ui.invite = c; ui.tab = 'spiel'; if (K) join(c); else render(); }); },
   copy() { copy(link()); }, copyrec() { copy(ui.recovery); }, copyapi() { copy(liveUrl()); },
   pwoff() { sure('pwoff', () => setPw()); }, needoff() { ui.need = ui.invite = ''; render(); }, recok() { ui.recovery = ''; if (ui.invite) { ui.tab = 'spiel'; join(ui.invite); } else render(); },
-  edit() { ui.edit = !ui.edit; render(); },
+  edit() { ui.edit = !ui.edit; render(); }, tedit() { ui.tedit = !ui.tedit; render(); },
   logout() { const f = api('logout', {}).catch(() => {}); f.finally(() => { K = null; O = null; mine = null; ui.recovery = ''; write('kniffel.konto', null); render(); }); }
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('button,[data-hide]'); if (!b || b.disabled) return; const d = b.dataset;
-  if (ui.sure && ![d.a, d.del, 'adm' + d.adm, 'raus' + d.raus].includes(ui.sure)) ui.sure = null;
+  if (ui.sure && ![d.a, d.del, 'adm' + d.adm, 'raus' + d.raus, 'weg' + d.weg].includes(ui.sure)) ui.sure = null;
   if (b.id === 'who') { ui.tab = 'konto'; return render(); }
   if (d.hide) { S.names.find(n => n.n === d.hide).hidden = true; ui.sel = ui.sel.filter(x => x !== d.hide); save(); return render(); }
   if (d.t) { ui.tab = d.t; render(); if (d.t === 'stat' && ui.best === 'online') loadBest(); if (K && (d.t === 'partien' || d.t !== 'stat' && !O)) loadMine(); return; }
@@ -375,6 +376,7 @@ document.addEventListener('click', e => {
   if (d.bot) return move({ act: 'bot', level: +d.bot });
   if (d.adm) return sure('adm' + d.adm, () => move({ act: 'admin', i: +d.adm }));
   if (d.raus) return sure('raus' + d.raus, () => move({ act: 'kick', i: +d.raus }));
+  if (d.weg) return sure('weg' + d.weg, () => run(async () => { await api('table/' + d.weg, { act: 'leave' }); mine = mine.filter(t => t.g.id !== d.weg); if (!mine.some(offen)) ui.tedit = false; toast('Tisch entfernt'); loadMine(); }));
   if (d.kick) return move({ act: 'kick', i: +d.kick });
   if (d.tab) return run(async () => { O = null; take(await api('table/' + d.tab)); });
   if (d.open) { ui.open = ui.open === d.open ? null : d.open; return render(); }
