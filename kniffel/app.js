@@ -14,7 +14,7 @@ const S = read('kniffel.v1', { names: [], games: {} }), save = () => write('knif
 S.online ||= {};                              /* beendete Online-Partien, damit die Bestenliste sie auch nach 90 Tagen noch kennt */
 let K = read('kniffel.konto', null);          /* {token, user} */
 const pref = read('kniffel.pref', { mode: 'hier', dice: 'app', joker: false }), savePref = () => write('kniffel.pref', pref);
-const ui = { tab: 'spiel', sel: [], bots: [], hold: [], real: [], cat: null, fin: null, sure: null, open: null, best: 'hier', filt: 'all', sort: 'elo', konto: 'login', recovery: '', invite: '', busy: false };
+const ui = { tab: 'spiel', sel: [], bots: [], hold: [], real: [], cat: null, fin: null, sure: null, open: null, need: '', best: 'hier', filt: 'all', sort: 'elo', konto: 'login', recovery: '', invite: '', busy: false };
 let O = null;                                 /* offener Online-Tisch: Antwort des Dienstes */
 let mine = null, best = null, offline = false;
 { const m = location.hash.match(/^#tisch=([a-z0-9]{5})$/i); if (m) { ui.invite = m[1].toLowerCase(); pref.mode = 'online'; history.replaceState(null, '', location.pathname); } }
@@ -38,7 +38,7 @@ async function api(path, body) {
   offline = false;
   if (!r.ok) {
     if (r.status === 401 && K) { K = null; write('kniffel.konto', null); O = null; mine = null; render(); }
-    throw Object.assign(Error(j.error || 'Da ist etwas schiefgelaufen'), { status: r.status });
+    throw Object.assign(Error(j.error || 'Da ist etwas schiefgelaufen'), { status: r.status, pw: j.pw });
   }
   return j;
 }
@@ -142,18 +142,27 @@ const lastMove = g => { if (!g.pl.some(p => p.last)) return null; const p = g.pl
 function vGame(c) {
   const g = c.g;
   if (c.on && !g.started) return vLobby(g);
-  if (g.done) return '<div class="cols"><div><div class="felt"><div class="hd"><b style="color:var(--gold);font-size:24px">Partie vorbei!</b></div>' + rank(g) + '<div class="btns">' + '<button class="pri" data-a="again">' + 'Nochmal' + '</button>' + '<button class="wa" data-share="' + g.id + '">Teilen</button><button class="sec" data-a="close">Fertig</button></div></div></div><div>' + sheet(g) + '</div></div>';
+  if (g.done) return '<div class="cols"><div><div class="felt"><div class="hd"><b style="color:var(--gold);font-size:24px">Partie vorbei!</b></div>' + rank(g) + '<div class="btns">' + '<button class="pri" data-a="again">' + 'Nochmal' + '</button>' + '<button class="wa" data-share="' + g.id + '">Teilen</button><button class="sec" data-a="close">Fertig</button></div></div></div><div>' + sheet(g) + (c.on && !g.arch ? verwalten(g) : '') + '</div></div>';
   const l = lastMove(g);
   return '<div class="cols g"><div class="a">' + tray(c) + (l || ui.undo?.id === g.id ? '<div class="lastm"><span class="hint">' + (l ? esc(l.p.name) + ': ' + (l.v ? E.CATS[l.k] + ', <b>' + l.v + '</b>' : E.CATS[l.k] + ' gestrichen') : '') + '</span>' + (!c.on && ui.undo?.id === g.id ? '<button class="ghost" data-a="undo">Zurücknehmen</button>' : '') + '</div>' : '') + '</div><div class="b">' + tiles(c) + '</div><div class="c">' + sheet(g) +
-    '<div class="btns" style="margin-top:0"><button class="sec" data-share="' + g.id + '">Zwischenstand teilen</button>' + (c.on ? '<button class="sec" data-a="back">Zur Übersicht</button><button class="sec" data-a="leave">' + (ui.sure === 'leave' ? 'Wirklich aussteigen?' : 'Aussteigen') + '</button>' : '<button class="sec" data-a="quit">' + (ui.sure === 'quit' ? 'Wirklich verwerfen?' : 'Partie abbrechen') + '</button>') + '</div>' + (c.on ? '<p class="hint">Steigst du aus, spielt der Computer für dich weiter und die Partie zählt als verloren.</p>' : '') + '</div></div>';
+    '<div class="btns" style="margin-top:0"><button class="sec" data-share="' + g.id + '">Zwischenstand teilen</button>' + (c.on ? '<button class="sec" data-a="back">Zur Übersicht</button><button class="sec" data-a="leave">' + (ui.sure === 'leave' ? 'Wirklich aussteigen?' : 'Aussteigen') + '</button>' : '<button class="sec" data-a="quit">' + (ui.sure === 'quit' ? 'Wirklich verwerfen?' : 'Partie abbrechen') + '</button>') + '</div>' + (c.on ? '<p class="hint">Steigst du aus, spielt der Computer für dich weiter und die Partie zählt als verloren.</p>' + verwalten(g) : '') + '</div></div>';
 }
 const optText = o => (o.dice === 'echt' ? 'echte Würfel' : 'App würfelt') + (o.joker ? ', weitere Kniffel zählen' : '');
 const letzte = g => g.last ? '<div class="felt"><div class="hd"><b>Letzte Partie</b></div><ol class="rk">' + g.last.map(r => '<li><span class="p">' + r.rank + '</span><span class="nm">' + esc(r.name) + '</span><span class="v">' + r.sum + '</span></li>').join('') + '</ol></div>' : '';
+const rolle = (g, p, i) => (p.gone ? 'ausgestiegen' : p.bot ? 'Computer, ' + E.BOTS[p.bot].l : i === O.me ? 'das bist du' : 'Mitspieler') + (i === g.hostI ? ', Admin' : '');
+/* Admin: Passwort, Mitspieler entfernen, Admin weitergeben. Alle am Tisch: Adresse für Anzeigen. */
+function verwalten(g) {
+  const L = g.pl.map((p, i) => ({ p, i })).filter(({ p, i }) => i !== O.me && !p.bot);
+  return (g.host ? '<details class="card" id="dverw"><summary>Tisch verwalten</summary><p>Du bist Admin. ' + (g.pw ? 'Der Tisch hat ein Passwort. Neue Mitspieler brauchen Tischcode und Passwort.' : 'Ohne Passwort kann jeder beitreten, der den Tischcode kennt.') + '</p><form class="f" id="tpf"><label>' + (g.pw ? 'Neues Passwort' : 'Passwort') + '<input id="tpw" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="60" placeholder="mindestens 6 Zeichen" required></label><button class="sec">Passwort speichern</button></form>' +
+    (g.pw ? '<button class="ghost" data-a="pwoff">' + (ui.sure === 'pwoff' ? 'Wirklich entfernen?' : 'Passwort entfernen') + '</button>' : '') +
+    (L.length ? '<h3>Mitspieler</h3>' + L.map(({ p, i }) => '<div class="item"><span><b>' + esc(p.name) + '</b></span><button class="ghost" data-adm="' + i + '">' + (ui.sure === 'adm' + i ? 'Wirklich?' : 'Zum Admin machen') + '</button>' + (g.started && !g.done ? '<button class="ghost" data-raus="' + i + '">' + (ui.sure === 'raus' + i ? 'Wirklich?' : 'Entfernen') + '</button>' : '') + '</div>').join('') + (g.started && !g.done ? '<p>Für entfernte Mitspieler spielt der Computer weiter.</p>' : '') : '') + '</details>' : '') +
+    '<details class="card" id="dapi"><summary>Live-API für Anzeigen (z. B. Ulanzi)</summary><p>Liefert den aktuellen Spielstand dieses Tisches als JSON. ' + (g.pw ? 'Die Adresse ist geheim und ändert sich mit dem Passwort.' : 'Lesen kann sie jeder, der den Tischcode kennt.') + '</p><button class="sec" data-a="copyapi" style="width:100%;font-size:13px;word-break:break-all;padding:10px;text-align:left">' + esc(liveUrl()) + '<br><span class="hint">tippen zum Kopieren</span></button></details>';
+}
 function vLobby(g) {
   return '<h2>Tisch ' + g.id.toUpperCase() + '</h2><div class="cols"><div><div class="card"><div class="hint">Tischcode zum Weitergeben</div><div class="code">' + g.id.toUpperCase() + '</div><div class="btns">' + waLink(inviteText()) + '<button class="sec" data-a="invite">Anders teilen</button><button class="sec" data-a="qr">QR-Code zeigen</button><button class="sec" data-a="copy">Link kopieren</button></div>' +
-    '<p class="hint" style="margin-bottom:0">Wer die App schon als Icon am iPhone hat, scannt den QR-Code dort unter „Online“ oder gibt den Tischcode ein.</p></div></div><div><div class="card"><h3>Am Tisch (' + g.pl.length + ' von ' + E.MAXP + ')</h3>' + g.pl.map((p, i) => '<div class="item"><span><b>' + esc(p.name) + '</b><small>' + (p.bot ? 'Computer, ' + E.BOTS[p.bot].l : i === O.me ? 'das bist du' : 'Mitspieler') + '</small></span>' + (g.host && i !== O.me ? '<button class="ghost" data-kick="' + i + '" aria-label="' + esc(p.name) + ' entfernen">✕</button>' : '') + '</div>').join('') +
-    (g.host ? '<h3>Computer dazusetzen</h3><div class="chips">' + [1, 2, 3].map(b => '<button class="chip" data-bot="' + b + '">' + E.BOTS[b].name + ' <small>' + E.BOTS[b].l + '</small></button>').join('') + '</div><div class="btns"><button class="pri" data-a="start"' + (g.pl.length < 2 ? ' disabled' : '') + '>Partie starten</button></div>' : '<p class="hint">Gleich geht es los. Starten kann, wer den Tisch eröffnet hat.</p>') +
-    '<p class="hint">Gespielt wird so: ' + optText(g.opt) + '.</p><div class="btns"><button class="sec" data-a="back">Zur Übersicht</button><button class="sec" data-a="leave">' + (ui.sure === 'leave' ? 'Wirklich verlassen?' : 'Tisch verlassen') + '</button></div></div>' + letzte(g) + '</div></div>';
+    '<p class="hint" style="margin-bottom:0">Wer die App schon als Icon am iPhone hat, scannt den QR-Code dort unter „Online“ oder gibt den Tischcode ein.</p></div></div><div><div class="card"><h3>Am Tisch (' + g.pl.length + ' von ' + E.MAXP + ')' + (g.pw ? ' 🔒' : '') + '</h3>' + g.pl.map((p, i) => '<div class="item"><span><b>' + esc(p.name) + '</b><small>' + rolle(g, p, i) + '</small></span>' + (g.host && i !== O.me ? '<button class="ghost" data-kick="' + i + '" aria-label="' + esc(p.name) + ' entfernen">✕</button>' : '') + '</div>').join('') +
+    (g.host ? '<h3>Computer dazusetzen</h3><div class="chips">' + [1, 2, 3].map(b => '<button class="chip" data-bot="' + b + '">' + E.BOTS[b].name + ' <small>' + E.BOTS[b].l + '</small></button>').join('') + '</div>' : '') + (g.host || g.last ? '<div class="btns"><button class="pri" data-a="start"' + (g.pl.length < 2 ? ' disabled' : '') + '>Partie starten</button></div>' : '<p class="hint">Gleich geht es los. Die erste Partie startet der Admin.</p>') +
+    '<p class="hint">Gespielt wird so: ' + optText(g.opt) + '.</p><div class="btns"><button class="sec" data-a="back">Zur Übersicht</button><button class="sec" data-a="leave">' + (ui.sure === 'leave' ? 'Wirklich verlassen?' : 'Tisch verlassen') + '</button></div></div>' + letzte(g) + verwalten(g) + '</div></div>';
 }
 
 /* ---------- Neue Partie ---------- */
@@ -173,6 +182,7 @@ function vStart() {
       '<form class="row" id="addf"><input id="newn" aria-label="Neuer Spieler" placeholder="Name" maxlength="16" autocomplete="off" enterkeyhint="done"><button class="sec">Dazu</button></form>' + (N.length ? '<button class="ghost" data-a="edit">' + (ui.edit ? 'Fertig' : 'Namen entfernen') + '</button>' : '') +
       '<h3>Computer</h3>' + botChips() + optForm() + '<div class="btns"><button class="pri" data-a="go"' + (ui.sel.length && all <= E.MAXP ? '' : ' disabled') + '>Partie starten' + (all ? ' (' + all + ')' : '') + '</button></div>' + (all > E.MAXP ? '<p class="err">Höchstens ' + E.MAXP + ' am Tisch.</p>' : '') + '</div>';
   } else if (!K) h += (ui.invite ? '<div class="card"><b>Du bist an Tisch ' + esc(ui.invite.toUpperCase()) + ' eingeladen.</b><div class="hint">Melde dich an oder leg dir ein Konto an, dann sitzt du gleich dabei.</div></div>' : '<div class="card"><h3>Zu einem Tisch eingeladen?</h3><div class="hint">Scann den QR-Code und melde dich dann an.</div>' + SCAN + '</div>') + vLogin();
+  else if (ui.need) h += '<div class="card"><h3>🔒 Tisch ' + esc(ui.need.toUpperCase()) + '</h3><div class="hint">Dieser Tisch ist mit einem Passwort geschützt. Frag den Admin des Tisches danach.</div><form class="f" id="jpf"><label>Passwort<input id="jpw" type="password" autocomplete="off" required></label><button class="pri"' + (ui.busy ? ' disabled' : '') + '>Beitreten</button></form><button class="ghost" data-a="needoff">Abbrechen</button></div>';
   else {
     const run = (mine || []).filter(offen);
     h += (offline ? '<p class="err">Gerade keine Verbindung.</p>' : '') + (run.length ? '<div class="card"><h3>Deine Tische</h3>' + run.map(t => { const g = t.g, my = !g.done && g.started && g.turn === t.me; return '<button class="item' + (my ? ' me' : '') + '" data-tab="' + g.id + '"><span><b>' + g.pl.map(p => esc(p.name)).join(', ') + '</b><small>' + (g.done ? 'Partie vorbei' : !g.started ? 'wartet auf den Start' : my ? 'Du bist dran' : esc(g.pl[g.turn].name) + ' ist dran') + ', Tisch ' + g.id.toUpperCase() + '</small></span>›</button>'; }).join('') + '</div>' : '') +
@@ -235,7 +245,7 @@ function vLogin() {
     (m === 'reset' ? f('kc', 'Notfallcode', 'autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="z. B. abcd-efgh-jkmn"') : '') + f('kp', m === 'reset' ? 'Neues Passwort' : 'Passwort', 'type="password" ' + (m === 'login' ? 'autocomplete="current-password"' : 'minlength="8" placeholder="mindestens 8 Zeichen" autocomplete="new-password"')) +
     '<button class="pri"' + (ui.busy ? ' disabled' : '') + '>' + (ui.busy ? 'Moment …' : { login: 'Anmelden', register: 'Konto anlegen', reset: 'Passwort neu setzen' }[m]) + '</button></form>' + (m === 'register' ? '<p class="hint" style="margin-bottom:0">Den Namen sehen alle in der Bestenliste. Eine E-Mail-Adresse brauchst du nicht.</p>' : m === 'login' ? '<button class="ghost" data-seg="konto:reset">Passwort vergessen</button>' : '') + '</div>';
 }
-const PRIV = '<details class="card" id="priv"><summary>Was gespeichert wird</summary><p>Partien an diesem Handy bleiben auf diesem Handy. Dort merkt sich die App auch deine beendeten Online-Partien für die Bestenliste.</p><p>Für Online-Partien speichert der Dienst bei Cloudflare (Datenbank in der EU) deinen Namen, einen aus dem Passwort gerechneten Schlüssel, deine Tische und deine Ergebnisse. Das Passwort selbst wird nie übertragen. Gegen Missbrauch wird deine IP-Adresse kurz und nur verschlüsselt gezählt.</p><p>Beendete Tische werden nach 90 Tagen gelöscht. Löschst du dein Konto, verschwinden Name, Anmeldung und Ergebnisse sofort; an alten Tischen steht dann „Gelöscht“.</p></details>';
+const PRIV = '<details class="card" id="priv"><summary>Was gespeichert wird</summary><p>Partien an diesem Handy bleiben auf diesem Handy. Dort merkt sich die App auch deine beendeten Online-Partien für die Bestenliste.</p><p>Für Online-Partien speichert der Dienst bei Cloudflare (Datenbank in der EU) deinen Namen, einen aus dem Passwort gerechneten Schlüssel, deine Tische und deine Ergebnisse. Den Spielstand eines Tisches kann lesen, wer den Tischcode kennt, bei Tischen mit Passwort nur mit der geheimen Adresse vom Tisch. Das Passwort selbst wird nie übertragen. Gegen Missbrauch wird deine IP-Adresse kurz und nur verschlüsselt gezählt.</p><p>Beendete Tische werden nach 90 Tagen gelöscht. Löschst du dein Konto, verschwinden Name, Anmeldung und Ergebnisse sofort; an alten Tischen steht dann „Gelöscht“.</p></details>';
 function vKonto() {
   if (!K) return '<h2>Konto</h2><p class="hint">Brauchst du nur für Online-Partien. An diesem Handy spielst du auch ohne.</p>' + vLogin() + PRIV;
   const u = K.user;
@@ -283,7 +293,7 @@ const waLink = t => '<a class="wa abtn" href="https://wa.me/?text=' + encodeURIC
 async function share(t) { if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) { if (e.name !== 'AbortError') toast('Teilen hat nicht geklappt'); } } else open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); }
 const copy = t => navigator.clipboard.writeText(t).then(() => toast('Kopiert'), () => toast('Kopieren geht hier nicht'));
 const link = () => location.origin + location.pathname + '#tisch=' + O.g.id;
-const inviteText = () => 'Komm an meinen Kniffel-Tisch:\n' + link() + '\n\nOder in der App den Tischcode eingeben: ' + O.g.id.toUpperCase();
+const inviteText = () => 'Komm an meinen Kniffel-Tisch:\n' + link() + '\n\nOder in der App den Tischcode eingeben: ' + O.g.id.toUpperCase() + (O.g.pw ? '\nDas Passwort bekommst du von mir.' : '');
 function zeigeQR() {
   const m = window.makeQR(link()), n = m.length + 6, d = document.createElement('dialog');
   let p = ''; m.forEach((r, y) => r.forEach((v, x) => { if (v) p += 'M' + (x + 3) + ' ' + (y + 3) + 'h1v1h-1z'; }));
@@ -293,7 +303,14 @@ function zeigeQR() {
   document.body.append(d); d.showModal();
 }
 const sure = (k, f) => { if (ui.sure === k) { ui.sure = null; f(); } else { ui.sure = k; render(); } };
-const join = code => run(async () => { O = null; take(await api('table/' + code, { act: 'join' })); ui.invite = ''; });
+const join = (code, pw) => run(async () => {
+  O = null;
+  try { take(await api('table/' + code, { act: 'join', key: pw && await derive('tisch|' + code, pw) })); ui.invite = ui.need = ''; }
+  catch (e) { if (!e.pw) throw e; const again = ui.need === code; ui.need = code; ui.tab = 'spiel'; pref.mode = 'online'; if (again || pw) throw e; }
+});
+/* Wie beim Konto: Das Passwort selbst verlässt das Handy nie */
+const setPw = pw => run(async () => { take(await api('table/' + O.g.id, { act: 'pw', key: pw && await derive('tisch|' + O.g.id, pw), v: O.v })); toast(pw ? 'Passwort gespeichert' : 'Passwort entfernt'); });
+const liveUrl = () => location.origin + '/api/live/' + O.live;
 function start(pl, opt) { const g = E.newGame(uid(), pl, opt); S.games[g.id] = g; ui.fin = ui.undo = ui.plan = null; clearTurn(); save(); render(); }
 const A = {
   roll() { const c = cur(); if (c.on) return move({ act: 'roll', hold: ui.hold }); E.roll(c.g, ui.hold); ui.cat = null; ui.undo = null; save(); render(); },
@@ -336,13 +353,14 @@ const A = {
     i.click();
   },
   scan() { scanTisch(c => { if (!/^[a-z0-9]{5}$/.test(c)) return toast('Diesen Tisch gibt es nicht'); pref.mode = 'online'; ui.invite = c; ui.tab = 'spiel'; if (K) join(c); else render(); }); },
-  copy() { copy(link()); }, copyrec() { copy(ui.recovery); }, recok() { ui.recovery = ''; if (ui.invite) { ui.tab = 'spiel'; join(ui.invite); } else render(); },
+  copy() { copy(link()); }, copyrec() { copy(ui.recovery); }, copyapi() { copy(liveUrl()); },
+  pwoff() { sure('pwoff', () => setPw()); }, needoff() { ui.need = ui.invite = ''; render(); }, recok() { ui.recovery = ''; if (ui.invite) { ui.tab = 'spiel'; join(ui.invite); } else render(); },
   edit() { ui.edit = !ui.edit; render(); },
   logout() { const f = api('logout', {}).catch(() => {}); f.finally(() => { K = null; O = null; mine = null; ui.recovery = ''; write('kniffel.konto', null); render(); }); }
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('button,[data-hide]'); if (!b || b.disabled) return; const d = b.dataset;
-  if (ui.sure && !(d.a === ui.sure || d.del === ui.sure)) ui.sure = null;
+  if (ui.sure && ![d.a, d.del, 'adm' + d.adm, 'raus' + d.raus].includes(ui.sure)) ui.sure = null;
   if (b.id === 'who') { ui.tab = 'konto'; return render(); }
   if (d.hide) { S.names.find(n => n.n === d.hide).hidden = true; ui.sel = ui.sel.filter(x => x !== d.hide); save(); return render(); }
   if (d.t) { ui.tab = d.t; render(); if (d.t === 'stat' && ui.best === 'online') loadBest(); if (K && (d.t === 'partien' || d.t !== 'stat' && !O)) loadMine(); return; }
@@ -355,6 +373,8 @@ document.addEventListener('click', e => {
   if (d.sort) { ui.sort = d.sort; return render(); }
   if (d.cat) { ui.cat = ui.cat === +d.cat ? null : +d.cat; return render(); }
   if (d.bot) return move({ act: 'bot', level: +d.bot });
+  if (d.adm) return sure('adm' + d.adm, () => move({ act: 'admin', i: +d.adm }));
+  if (d.raus) return sure('raus' + d.raus, () => move({ act: 'kick', i: +d.raus }));
   if (d.kick) return move({ act: 'kick', i: +d.kick });
   if (d.tab) return run(async () => { O = null; take(await api('table/' + d.tab)); });
   if (d.open) { ui.open = ui.open === d.open ? null : d.open; return render(); }
@@ -371,6 +391,8 @@ document.addEventListener('submit', e => {
     if (!ui.sel.includes(name)) ui.sel.push(name); save(); render(); $('newn')?.focus();
   }
   if (id === 'joinf') { const c = val('tc').trim().toLowerCase(); $('tc').blur(); if (/^[a-z0-9]{5}$/.test(c)) join(c); else toast('Der Tischcode hat 5 Zeichen'); }
+  if (id === 'jpf') { const p = val('jpw'); $('jpw').value = ''; $('jpw').blur(); join(ui.need, p); }
+  if (id === 'tpf') { const p = val('tpw').trim(); if (p.length < 6) return toast('Das Passwort braucht mindestens 6 Zeichen'); $('tpw').value = ''; $('tpw').blur(); setPw(p); }
   if (id === 'kf') {
     const m = ui.konto, name = val('kn').normalize('NFC'), pw = val('kp'), code = m === 'reset' ? val('kc') : undefined; document.activeElement?.blur();
     if (m !== 'login' && pw.length < 8) return toast('Das Passwort braucht mindestens 8 Zeichen');

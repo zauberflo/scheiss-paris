@@ -106,6 +106,17 @@ Inhalt (Beispiel):
 Lesen darf jeder, der den Tischcode kennt. Bei Tischen mit Passwort steht statt des Tischcodes ein geheimer Schlüssel in der
 Adresse, der sich mit jedem Passwortwechsel ändert (dann in der Anzeige neu eintragen). Eine Liste aller Tische lässt sich nicht abrufen.
 
+### Kniffel
+
+Online-Tische von Kniffel haben dieselbe Schnittstelle, ganz ohne Firebase. Die Adresse steht am Tisch unter „Live-API für Anzeigen“:
+
+    https://scheiss-paris.fglab.dev/api/live/<tischcode>
+
+`active`, `finished`, `round`, `players`, `leader`, `last_move`, `winner`, `loser`, `text` und `awtrix` funktionieren wie oben, statt `stand` gibt es
+`punkte` und dazu `am_zug`. Der Tischcode bleibt über „Nochmal“ hinweg gleich, die Anzeige muss also nur einmal eingerichtet werden.
+Bei Tischen mit Passwort enthält die Adresse einen geheimen Teil, der sich mit dem Passwort ändert. Im Home-Assistant-Beispiel oben
+nur die Adresse austauschen und für die Ulanzi `name=kniffel` nehmen.
+
 ## Displays
 
 Das Layout richtet sich nach der Fenstergröße, nicht nach dem Gerät: eine Spalte am Handy, kompakter auf kleinen Displays
@@ -126,7 +137,7 @@ Sie zählen zum Spielstand und können die Partie beenden, ändern aber die Elo-
 
 ## Updates
 
-Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v26'` hochzählen,
+Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v27'` hochzählen,
 damit die Handys die neue Version laden.
 
 Neues Icon: Den Icon-Dateien neue Namen geben (z. B. `-v3`) und überall eintragen, auch im Manifest.

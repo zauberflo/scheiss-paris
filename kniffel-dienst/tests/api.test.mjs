@@ -50,3 +50,28 @@ test('Nochmal am selben Tisch', async () => {
   for (const T of [D.token, F.token]) { const m = (await call('me', null, T)).tables; a.equal(m.length, 2); const x = m.find(x => x.g.arch); a.ok(x.g.done); a.equal((await call('table/' + x.g.id, { act: 'again', v: x.v }, T)).s, 400); }
   a.equal((await call(c, { act: 'join' }, G.token)).s, 200); v = await call(c, null, D.token); v = await call(c, { act: 'start', v: v.v }, D.token); a.ok(v.g.started); a.equal((await call('best')).rows.find(x => x.name === 'Dora').games, 1);
 });
+test('Tischpasswort und Admin', async () => {
+  const H = await reg('Hans', 'a'), I = await reg('Ida', 'b'), J = await reg('Jo', 'c'), t = await call('table', { opt: {} }, H.token), c = 'table/' + t.g.id;
+  a.equal(t.g.pw, false); a.equal(t.g.hostI, 0); a.equal(t.live, t.g.id);
+  a.equal((await call(c, { act: 'pw', key: 'kurz', v: t.v }, H.token)).s, 400); let v = await call(c, { act: 'pw', key: key('1'), v: t.v }, H.token); a.equal(v.g.pw, true); a.match(v.live, /^[a-z0-9]{5}-[0-9a-f]{16}$/);
+  let r = await call(c, { act: 'join' }, I.token); a.equal(r.s, 403); a.equal(r.pw, true); r = await call(c, { act: 'join', key: key('2') }, I.token); a.equal(r.s, 403); a.equal(r.pw, true);
+  a.equal((await call(c, null, I.token)).s, 403); r = await call(c, { act: 'join', key: key('1') }, I.token); a.equal(r.s, 200); a.equal(r.g.host, false); a.equal(r.g.hostI, 0);
+  for (let i = 0; i < 9; i++) a.equal((await call(c, { act: 'join', key: key('2') }, J.token)).s, 403); a.equal((await call(c, { act: 'join', key: key('2') }, J.token)).s, 403); a.equal((await call(c, { act: 'join', key: key('1') }, J.token)).s, 429);
+  a.equal((await call(c, { act: 'pw', v: r.v }, I.token)).s, 403); a.equal((await call(c, { act: 'admin', i: 1, v: r.v }, I.token)).s, 403); a.equal((await call(c, { act: 'kick', i: 0, v: r.v }, I.token)).s, 403);
+  a.equal((await call('live/' + t.g.id)).s, 404); a.equal((await call('live/' + v.live)).s, 200); a.equal((await call('live/' + t.g.id + '-0000000000000000')).s, 404);
+  const alt = v.live; v = await call(c, { act: 'pw', key: key('3'), v: r.v }, H.token); a.notEqual(v.live, alt); a.equal((await call('live/' + alt)).s, 404);
+  v = await call(c, { act: 'admin', i: 1, v: v.v }, H.token); a.equal(v.g.host, false); a.equal(v.g.hostI, 1); a.equal((await call(c, { act: 'start', v: v.v }, H.token)).s, 403);
+  v = await call(c, { act: 'start', v: v.v }, I.token); a.equal(v.s, 200); v = await call(c, { act: 'kick', i: 0, v: v.v }, I.token); a.equal(v.s, 200, v.error); a.ok(v.g.pl[0].gone); a.equal(v.g.turn, 1); a.equal((await call(c, null, H.token)).s, 403);
+  a.ok(!JSON.stringify(v).includes('uid')); a.equal(typeof v.g.pw, 'boolean'); v = await call(c, { act: 'pw', v: v.v }, I.token); a.equal(v.g.pw, false); a.equal(v.live, t.g.id);
+});
+test('Live-API', async () => {
+  const L = await reg('Lea', 'a'), M = await reg('Max', 'b'), t = await call('table', { opt: { dice: 'echt' } }, L.token), code = t.g.id, c = 'table/' + code; await call(c, { act: 'join' }, M.token);
+  let x = await call('live/' + code); a.equal(x.active, false); a.equal(x.finished, false); a.match(x.text, /wartet/);
+  let v = await call(c, { act: 'pw', key: key('1'), v: 2 }, L.token); v = await call(c, { act: 'start', v: v.v }, L.token); const url = 'live/' + v.live;
+  v = await call(c, { act: 'enter', k: 5, dice: [6, 6, 6, 6, 1], v: v.v }, L.token);
+  x = await call(url); a.equal(x.active, true); a.equal(x.am_zug, 'Max'); a.deepEqual(x.leader, { name: 'Lea', punkte: 24 }); a.deepEqual(x.last_move, { name: 'Lea', feld: 'Sechser', punkte: 24 }); a.equal(x.text, 'R1 Lea 24  Max 0'); a.equal(x.awtrix.text.map(f => f.t).join('').trim(), x.text); a.ok(!/uid|host|"pw"/.test(JSON.stringify(x)));
+  for (let i = 0; !v.g.done; i++) { const T = v.g.turn ? M : L, k = v.g.pl[v.g.turn].sc.indexOf(null); v = await call(c, { act: 'enter', k, dice: [1, 2, 3, 4, 6], v: v.v }, T.token); a.equal(v.s, 200, v.error); }
+  x = await call(url); a.equal(x.finished, true); a.deepEqual(x.winner, ['Lea']); a.deepEqual(x.loser, ['Max']); a.match(x.text, /^Vorbei! Lea \d+  Max zahlt$/);
+  v = await call(c, { act: 'again', v: v.v }, M.token); a.equal(v.g.pw, true); x = await call(url); a.equal(x.s, 200); a.equal(x.active, false);
+  const arch = (await call('me', null, L.token)).tables.find(x => x.g.arch); a.equal(arch.g.pw, false); a.equal((await call(c, { act: 'start', v: v.v }, M.token)).s, 200);
+});
