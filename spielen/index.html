@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de" data-spiel="spielen">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Paris spielen!</title>
+<meta name="description" content="Scheiss Paris! mit Vorarlberger Jasskarten gegen den Computer spielen.">
+<meta name="theme-color" content="#0f4d34">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="../icon-180-v2.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scheiss Paris!">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1><button id="spiele" aria-haspopup="dialog" title="Spiel wechseln"><img src="icon.svg" alt=""><span class="t">Paris <span>spielen!</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></h1><button id="stand" hidden>Stand</button></header>
+<main></main>
+<div id="toast" role="status"></div>
+<dialog id="blatt"></dialog>
+<script src="../spiele.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

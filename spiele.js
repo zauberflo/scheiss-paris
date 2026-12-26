@@ -3,6 +3,7 @@
 {
 const SPIELE = [
   { id: 'paris', url: '', icon: 'icon-192-v2.png', name: 'Scheiss <span>Paris!</span>', text: 'Strichliste fürs Kartenspiel' },
+  { id: 'spielen', url: 'spielen/', icon: 'spielen/icon.svg', name: 'Paris <span>spielen!</span>', text: 'Mit Karten gegen den Computer' },
   { id: 'kniffel', url: 'kniffel/', icon: 'kniffel/icon.svg', name: 'Scheiss <span>Kniffel!</span>', text: 'Würfelspiel, auch online' }
 ];
 const root = new URL('.', document.currentScript.src).href, hier = document.documentElement.dataset.spiel;
