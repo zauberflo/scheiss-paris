@@ -1,0 +1,13 @@
+{
+  // Cloudflare-Einstellungen des Dienstes für Online-Tische von „Paris spielen“
+  "name": "paris-spielen",
+  "main": "dist/worker.js",
+  "compatibility_date": "2026-01-01",
+  "no_bundle": true,
+  "workers_dev": false,
+  "preview_urls": false,
+  // Genauer als die Route von Kniffel (/api/*), deshalb landet /api/paris/ hier
+  "routes": [{ "pattern": "scheiss-paris.fglab.dev/api/paris/*", "zone_name": "fglab.dev" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "paris-spielen", "database_id": "3a31a99c-849d-44d6-80e5-70fadb4f2c74" }],
+  "observability": { "enabled": true, "head_sampling_rate": 1 }
+}

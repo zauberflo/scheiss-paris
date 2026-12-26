@@ -8,6 +8,10 @@ Läuft im Handy-Browser, lässt sich auf den Home-Bildschirm legen und funktioni
 Ein Tipp auf den Titel oben links öffnet die Spielauswahl (`spiele.js`). Die App startet mit dem zuletzt gespielten Spiel.
 
 - **Scheiss Paris!** liegt in `index.html`.
+- **Paris spielen!** liegt im Ordner `spielen/`: Scheiss Paris mit Karten in der App, 2 bis 6 Spieler. Allein gegen Computer in drei Stärken
+  (ganz ohne Dienst) oder mit Freunden, jeder am eigenen Handy. Die Regeln stehen in `engine.js`, die selbst gezeichneten Karten in `karten.js`.
+  Online-Tische laufen über den Cloudflare-Worker `paris-spielen` unter `/api/paris/`, Quelltext in [`spielen-dienst/`](spielen-dienst/README.md).
+  Die Partien dort zählen nicht in der Bestenliste der Strichliste.
 - **Scheiss Kniffel!** liegt im Ordner `kniffel/`. Partien an einem Handy laufen ganz ohne Dienst. Konten, Online-Tische und
   Online-Bestenliste kommen vom Cloudflare-Worker `kniffel` (derselbe wie auf kniffel.fglab.dev). Die App ruft ihn unter
   `/api/` auf. Dafür braucht es in Cloudflare die Worker-Route `scheiss-paris.fglab.dev/api/*` → `kniffel`.
@@ -16,7 +20,7 @@ Ein Tipp auf den Titel oben links öffnet die Spielauswahl (`spiele.js`). Die Ap
 ## 1. Auf GitHub Pages veröffentlichen
 
 1. Auf github.com ein neues Repository anlegen, z. B. `scheiss-paris` (Public).
-2. „Add file → Upload files“, **alle Dateien** dieses Ordners samt Unterordner `kniffel` hineinziehen → „Commit changes“.
+2. „Add file → Upload files“, **alle Dateien** dieses Ordners samt den Unterordnern `kniffel` und `spielen` hineinziehen → „Commit changes“.
 3. Settings → Pages → Source: „Deploy from a branch“, Branch `main`, Ordner `/ (root)` → Save.
 4. Nach ca. 1 Minute läuft die App unter `https://<dein-name>.github.io/scheiss-paris/`.
 
@@ -137,7 +141,7 @@ Sie zählen zum Spielstand und können die Partie beenden, ändern aber die Elo-
 
 ## Updates
 
-Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v29'` hochzählen,
+Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v30'` hochzählen,
 damit die Handys die neue Version laden.
 
 Neues Icon: Den Icon-Dateien neue Namen geben (z. B. `-v3`) und überall eintragen, auch im Manifest.
