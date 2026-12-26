@@ -1,7 +1,7 @@
 // Offline-Cache. Nach Änderungen an der App die Versionsnummer erhöhen.
-const C = 'scheiss-paris-v31';
+const C = 'scheiss-paris-v32';
 const FILES = ['./', 'index.html', 'config.js', 'qrcode.js', 'manifest.webmanifest', 'icon-v2.svg', 'icon-180-v2.png',
-  'icon-192-v2.png', 'icon-512-v2.png', 'icon-maskable-512-v2.png', 'favicon-32-v2.png', 'spiele.js', 'scanner.js', 'jsqr.js',
+  'icon-192-v2.png', 'icon-512-v2.png', 'icon-maskable-512-v2.png', 'favicon-32-v2.png', 'strichliste.svg', 'spiele.js', 'scanner.js', 'jsqr.js',
   'kniffel/', 'kniffel/index.html', 'kniffel/style.css', 'kniffel/app.js', 'kniffel/engine.js', 'kniffel/stat.js', 'kniffel/icon.svg',
   'spielen/', 'spielen/index.html', 'spielen/style.css', 'spielen/app.js', 'spielen/engine.js', 'spielen/karten.js', 'spielen/icon.svg'];
 
