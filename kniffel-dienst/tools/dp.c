@@ -16,8 +16,8 @@ int main(){
    if(ok){for(int i=0;i<5-t;i++)p/=6;tr[k][trn[k]]=r;trp[k][trn[k]++]=p;if(t==0)P0[r]=p;}}}
  for(int r=0;r<nR;r++){int*c=R[r],a[6];
   for(a[0]=0;a[0]<=c[0];a[0]++)for(a[1]=0;a[1]<=c[1];a[1]++)for(a[2]=0;a[2]<=c[2];a[2]++)for(a[3]=0;a[3]<=c[3];a[3]++)for(a[4]=0;a[4]<=c[4];a[4]++)for(a[5]=0;a[5]<=c[5];a[5]++)sub[r][subn[r]++]=kidx[a[0]][a[1]][a[2]][a[3]][a[4]][a[5]];
-  int sum=0,m=0,two=0,run=0,best=0;for(int i=0;i<6;i++){sum+=c[i]*(i+1);if(c[i]>m)m=c[i];if(c[i]==2)two=1;run=c[i]?run+1:0;if(run>best)best=run;S[r][i]=c[i]*(i+1);}
-  S[r][6]=m>=3?sum:0;S[r][7]=m>=4?sum:0;S[r][8]=(m==3&&two)?25:0;S[r][9]=best>=4?30:0;S[r][10]=best>=5?40:0;S[r][11]=m==5?50:0;S[r][12]=sum;}
+  int sum=0,m=0,e=0,two=0,run=0,best=0;for(int i=0;i<6;i++){sum+=c[i]*(i+1);if(c[i]>m){m=c[i];e=i+1;}if(c[i]==2)two=1;run=c[i]?run+1:0;if(run>best)best=run;S[r][i]=c[i]*(i+1);}
+  S[r][6]=m>=3?3*e:0;S[r][7]=m>=4?4*e:0;S[r][8]=(m==3&&two)?25:0;S[r][9]=best>=4?30:0;S[r][10]=best>=5?40:0;S[r][11]=m==5?50:0;S[r][12]=sum;}
  for(int m=1;m<8192;m++)for(int u=0;u<64;u++){
   float a[252],e[462];
   for(int r=0;r<nR;r++){float b=-1;for(int c=0;c<13;c++)if(m>>c&1){int s=S[r][c],nu=u,x=s;if(c<6){nu=u+s>63?63:u+s;if(u<63&&nu==63)x+=35;}float v=x+V[m^(1<<c)][nu];if(v>b)b=v;}a[r]=b;}

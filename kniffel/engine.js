@@ -7,12 +7,13 @@ export const MAXP = 6;
 const count = d => { const c = [0, 0, 0, 0, 0, 0]; for (const x of d) c[x - 1]++; return c; };
 function scoreCounts(c, k) {
   if (k < 6) return c[k] * (k + 1);
-  const sum = c.reduce((s, n, i) => s + n * (i + 1), 0), m = Math.max(...c);
+  const sum = c.reduce((s, n, i) => s + n * (i + 1), 0), m = Math.max(...c), eye = c.indexOf(m) + 1;
   let run = 0, best = 0;
   for (const n of c) { run = n ? run + 1 : 0; if (run > best) best = run; }
   switch (k) {
-    case 6: return m >= 3 ? sum : 0;
-    case 7: return m >= 4 ? sum : 0;
+    /* Hausregel: Beim Pasch zählen nur die drei bzw. vier gleichen Würfel */
+    case 6: return m >= 3 ? 3 * eye : 0;
+    case 7: return m >= 4 ? 4 * eye : 0;
     case 8: return m === 3 && c.includes(2) ? 25 : 0;
     case 9: return best >= 4 ? 30 : 0;
     case 10: return best >= 5 ? 40 : 0;
@@ -71,7 +72,7 @@ export function enter(g, k) {
 /* ---------- Computergegner ----------
    MODEL nähert den Wert eines Spielstands (offene Felder, Punkte oben) an die exakt
    ausgerechnete beste Solo-Strategie an (tools/dp.c, tools/fit.py). */
-const MODEL = [94,65,81,100,121,142,165,203,102,143,252,162,59,264,-9,-5,-2,2,5,7,6,13,6,20,3,-4,-5,-3,-2,0,6,4,12,7,19,6,-1,-3,-3,-2,5,3,10,9,15,8,2,-4,-5,5,2,9,10,13,10,7,-6,3,1,9,13,12,11,9,2,-1,9,13,11,13,11,13,6,8,8,14,7,14,9,12,14,7,8,7,16,10,37,10,6,18,16,2,-128,0,0,0,0,0,0,0,0,0,-120,-144,217,180,143,127,15,2,-119,-105,-150,-147,-129,257,183,185,138,73,-33,-112,-144,-150,-151,-61,219,195,196,166,103,-25,-123,-148,-150,-149,0,57,186,198,180,126,-16,-134,-150,-149,-148,0,0,0,0,185,146,-11,-154,-151,-170,0,0,0,0,0,0,0,-12,0,0,0,0];
+const MODEL = [96,64,80,98,119,141,164,135,88,142,252,163,57,262,-8,-5,-1,2,5,5,3,13,6,20,4,-3,-5,-3,-1,0,5,3,12,7,19,7,0,-3,-3,-2,5,3,10,9,15,9,3,-4,-4,4,3,9,10,13,10,7,-6,3,2,9,13,12,11,10,4,0,9,13,11,12,12,13,6,8,8,14,4,13,8,14,12,5,8,7,16,10,37,10,6,18,16,3,-128,0,0,0,0,0,0,0,0,0,-121,-144,217,181,145,129,19,5,-118,-104,-151,-148,-131,255,182,185,140,77,-29,-111,-145,-151,-153,-64,218,193,195,166,107,-21,-123,-151,-152,-152,0,57,184,196,178,129,-11,-134,-154,-152,-150,0,0,0,0,181,148,-6,-154,-157,-169,0,0,0,0,0,0,0,-6,0,0,0,0];
 const memo = new Map();
 function value(mask, up) {
   const key = mask * 64 + up; let v = memo.get(key);

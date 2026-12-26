@@ -242,6 +242,7 @@ placeNav();const ro=new ResizeObserver(placeNav);[probe,...probe.children].forEa
 <script src="config.js"></script>
 <script src="qrcode.js"></script>
 <script src="spiele.js"></script>
+<script src="scanner.js"></script>
 <script>
 {
 const LOCAL='scheissparis.v1',MINR=15,K=32,BASE=1000,CFG=window.FIREBASE_CONFIG||null;
@@ -506,7 +507,7 @@ function vLock(){return '<div class="card"><h2>🔒 '+esc(tname())+'</h2><div cl
 const newPw=(id,l)=>'<label>'+l+'<input id="'+id+'" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="60" placeholder="mind. 6 Zeichen"></label>';
 function createForm(){return '<form class="f" id="cf"><label>Name des Tisches<input id="cn" placeholder="z. B. Jass Wolfurt" maxlength="30" autocomplete="off" value="'+esc(nf)+'" required></label>'+
   newPw('cp','Passwort <span>(freiwillig – ohne reicht der Tischcode)</span>')+'<button class="pri">Tisch erstellen</button></form><div class="hint" style="margin-top:8px">Du wirst Admin: Alle am Tisch können Runden eintragen, aber nur du kannst abgeschlossene Partien ändern oder löschen.</div>'}
-function joinForm(){return '<form class="row" id="tf"><input id="tc" aria-label="Tischcode" placeholder="Tischcode" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="40"><button class="'+(tisch?'sec':'pri')+'">Beitreten</button></form>'+
+function joinForm(){return '<form class="row" id="tf"><input id="tc" aria-label="Tischcode" placeholder="Tischcode" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="40"><button class="'+(tisch?'sec':'pri')+'">Beitreten</button></form><div class="btns"><button class="sec" id="scanb">QR-Code scannen</button></div>'+
   (nf?'<div style="color:var(--red);font-size:14px;margin-top:8px"><b>Den Tisch „'+esc(nf)+'“ gibt es nicht.</b> Prüf den Code – oder erstelle einen neuen Tisch.</div>':'')}
 function vTisch(){
   if(!CFG)return '<h2>Tisch</h2><div class="card hint">Online-Sync ist noch nicht eingerichtet. Dafür in config.js die Firebase-Daten eintragen (siehe README). Bis dahin wird nur auf diesem Handy gespeichert.</div>';
@@ -642,6 +643,7 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(t.id==='tedit'){tEdit=!tEdit;render();return}
   if(b=t.closest('[data-sh]')){const x=S.games[b.dataset.sh];if(x)share(gameText(x));return}
   if(t.id==='shst'){share(statText());return}
+  if(t.id==='scanb'){scanTisch(c=>{if(c.length<6){toast('Diesen Tisch gibt es nicht');return}nf='';if(recent().includes(c))switchTo(c);else run(()=>join(c))});return}
   if(t.id==='inv'){share(inviteText());return}
   if(t.id==='cls'){setup=true;render();$('clp').focus();return}
   if(t.id==='accp'){(navigator.clipboard?navigator.clipboard.writeText(acode):Promise.reject()).then(()=>toast('Admin-Code kopiert'),()=>toast(acode));return}

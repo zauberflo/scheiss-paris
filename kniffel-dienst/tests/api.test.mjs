@@ -37,3 +37,16 @@ test('Echte Würfel, Aussteigen, Löschen', async () => {
   a.equal((await call('delete', { key: key('9') }, A.token)).s, 403); a.equal((await call('delete', { key: key('a') }, A.token)).s, 200); a.equal((await call('me', null, A.token)).s, 401);
   for (const T of ['users', 'tables', 'seats', 'sessions']) a.ok(!JSON.stringify((await db.prepare('SELECT * FROM ' + T).all()).results).includes('Florian'), T);
 });
+test('Nochmal am selben Tisch', async () => {
+  const D = await reg('Dora', 'd'), F = await reg('Fritz', 'f'), G = await reg('Gabi', 'e'), t = await call('table', { opt: {}, bots: [1] }, D.token), code = t.g.id, c = 'table/' + code;
+  await call(c, { act: 'join' }, F.token); let v = await call(c, { act: 'start', v: 2 }, D.token);
+  a.equal((await call(c, { act: 'again', v: v.v }, D.token)).s, 400);
+  for (let k = 0; k < 13; k++) for (const T of [D.token, F.token]) { v = await call(c, { act: 'roll', hold: [], v: v.v }, T); v = await call(c, { act: 'enter', k, v: v.v }, T); a.equal(v.s, 200, v.error); }
+  a.ok(v.g.done); const sums = v.g.pl.map(p => p.name).sort(), old = v.v;
+  a.equal((await call(c, { act: 'join' }, G.token)).s, 400); a.equal((await call(c, { act: 'again', v: old }, G.token)).s, 403);
+  const r = await Promise.all([call(c, { act: 'again', v: old }, D.token), call(c, { act: 'again', v: old }, F.token)]); a.deepEqual(r.map(x => x.s).sort(), [200, 409]);
+  v = await call(c, null, D.token); a.equal(v.g.id, code); a.ok(!v.g.started && !v.g.done && v.g.host); a.deepEqual(v.g.last.map(x => x.name).sort(), sums); a.ok(v.g.pl.every(p => p.sc.every(x => x === null)));
+  a.ok(!JSON.stringify(v).includes('uid')); a.equal((await db.prepare('SELECT status FROM tables WHERE code=?').bind(code).first()).status, 'play');
+  for (const T of [D.token, F.token]) { const m = (await call('me', null, T)).tables; a.equal(m.length, 2); const x = m.find(x => x.g.arch); a.ok(x.g.done); a.equal((await call('table/' + x.g.id, { act: 'again', v: x.v }, T)).s, 400); }
+  a.equal((await call(c, { act: 'join' }, G.token)).s, 200); v = await call(c, null, D.token); v = await call(c, { act: 'start', v: v.v }, D.token); a.ok(v.g.started); a.equal((await call('best')).rows.find(x => x.name === 'Dora').games, 1);
+});
