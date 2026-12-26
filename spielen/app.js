@@ -105,16 +105,19 @@ function tally(n) {
   for (; n > 0; n -= 5) h += n >= 5 ? '<svg class="ty" viewBox="0 0 34 28" aria-hidden="true"><path d="M5 3v22M12 3v22M19 3v22M26 3v22M1 21L33 7"/></svg>' : '<svg class="ty" viewBox="0 0 ' + (n * 7 + 3) + ' 28" aria-hidden="true"><path d="' + Array.from({ length: n }, (_, i) => 'M' + (5 + i * 7) + ' 3v22').join('') + '"/></svg>';
   return h;
 }
-const SACK = '<svg class="sk" viewBox="0 0 24 26" aria-hidden="true"><path d="M8 1h8l-2.500 5h-3z"/><path d="M9.500 7C2 10.500 1 18 3.200 22c1.200 2.200 3.800 2.800 8.800 2.800s7.600-.6 8.800-2.800C23 18 22 10.500 14.500 7z"/></svg>';
+const sack = weg => '<svg class="sk' + (weg ? ' x' : '') + '" viewBox="0 0 24 26" aria-hidden="true"><path d="M8 1h8l-2.500 5h-3z"/><path d="M9.500 7C2 10.500 1 18 3.200 22c1.200 2.200 3.800 2.800 8.800 2.800s7.600-.6 8.800-2.800C23 18 22 10.500 14.500 7z"/>' + (weg ? '<path class="xs" d="M2 23L22 3"/>' : '') + '</svg>';
+/* Wie in der Strichliste: Jeder Strich streicht einen Sack durch, dahinter steht, was übrig bleibt */
+const marks = (t, s) => { const c = Math.min(t, s); return (c ? '<span class="xg">' + sack(true).repeat(Math.min(c, 15)) + (c > 15 ? ' <b>×' + c + '</b>' : '') + '</span>' : '') + (t > s ? tally(t - s) : sack().repeat(s - t)); };
+const summen = (n, rounds) => { const T = Array.from({ length: n }, () => ({ t: 0, s: 0 })); for (const o of rounds) o.forEach((p, i) => { const a = E.award(n, i + 1); T[p].t += a.t; T[p].s += a.s; }); return T; };
 const bal = v => v > 0 ? v + (v > 1 ? ' Striche' : ' Strich') : v < 0 ? -v + (v < -1 ? ' Säcke' : ' Sack') : '±0';
 function vBlatt(g) {
-  const n = g.pl.length, B = E.standing(n, g.rounds), last = g.rounds.at(-1), over = g.d.over;
+  const n = g.pl.length, B = E.standing(n, g.rounds), T = summen(n, g.rounds), last = g.rounds.at(-1), over = g.d.over;
   const order = over ? last : [...B.keys()].sort((a, b) => B[b] - B[a]), hi = Math.max(...B), lo = Math.min(...B);
   const L = v => B.map((x, i) => x === v ? i : -1).filter(i => i >= 0).map(i => nm(g, i)).join(' und ');
   const weg = O ? 'zurueck' : 'ende';
   return '<h2>' + (g.done ? 'Partie vorbei!' : over ? 'Runde ' + g.rounds.length : !g.rounds.length ? 'Noch keine Runde gespielt' : 'Stand nach ' + g.rounds.length + (g.rounds.length === 1 ? ' Runde' : ' Runden')) + '</h2>' +
     (g.done ? '<p>' + (hi >= E.LIMIT ? 'Gewonnen: <b>' + L(hi) + '</b>. ' : '') + (lo <= -E.LIMIT ? 'Oberarschloch der Partie: <b>' + L(lo) + '</b>.' : '') + '</p>' : '') +
-    '<ul class="board">' + order.map((p, i) => { const a = E.award(n, i + 1), v = B[p]; return '<li><span class="n">' + (over ? i + 1 + '. ' : '') + nm(g, p) + (over ? '<span class="tag t-' + a.k + '">' + a.l + '</span>' : '') + '</span><span class="v">' + bal(v) + '</span><span class="marks">' + (v > 0 ? tally(v) : SACK.repeat(-v)) + '</span></li>'; }).join('') + '</ul>' +
+    '<ul class="board">' + order.map((p, i) => { const a = E.award(n, i + 1), v = B[p]; return '<li><span class="n">' + (over ? i + 1 + '. ' : '') + nm(g, p) + (over ? '<span class="tag t-' + a.k + '">' + a.l + '</span>' : '') + '</span><span class="v">' + bal(v) + '</span><span class="marks">' + (marks(T[p].t, T[p].s) || '<span class="leise">noch nichts</span>') + (T[p].t && !v ? '<span class="leise">ausgeglichen</span>' : '') + '</span></li>'; }).join('') + (T.some(x => x.t && x.s) ? '<li class="legende">' + sack(true) + ' Sack durch Strich aufgehoben</li>' : '') + '</ul>' +
     '<p class="hint">Striche und Säcke heben sich auf. Schluss ist bei ' + E.LIMIT + '.</p><div class="btns">' +
     (g.done ? '<button class="sec" data-a="' + weg + '">' + (O ? 'Zur Übersicht' : 'Neue Einstellungen') + '</button><button class="pri" data-a="nochmal">Nochmal</button>'
     : (O && !over ? '<button class="sec" data-a="zurueck">Zur Übersicht</button>' : '') + '<button class="sec" data-a="' + (sure ? O ? 'raus' : 'ende' : 'sure') + '">' + (sure ? O ? 'Wirklich verlassen?' : 'Wirklich beenden?' : O ? 'Tisch verlassen' : 'Partie beenden') + '</button>' +

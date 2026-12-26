@@ -141,7 +141,7 @@ Sie zählen zum Spielstand und können die Partie beenden, ändern aber die Elo-
 
 ## Updates
 
-Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v34'` hochzählen,
+Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v35'` hochzählen,
 damit die Handys die neue Version laden.
 
 Neues Icon: Den Icon-Dateien neue Namen geben (z. B. `-v3`) und überall eintragen, auch im Manifest.

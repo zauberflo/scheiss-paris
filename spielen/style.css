@@ -96,12 +96,14 @@ dialog#blatt{border:0;margin:auto;padding:18px;width:min(440px,calc(100vw - 28px
 .board li:first-child{border-top:0}
 .board .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .board .v{font-size:14px;font-weight:600;white-space:nowrap}
-.board .marks{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 7px}
+.board .marks{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px}
 .board .marks:empty{display:none}
 .tag{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:1px;background:#ffffff25}
 .t-oa{background:var(--red)}.t-a{background:#a8500f}.t-w{background:var(--gold);color:#1d1a14}.t-z{background:#f6f0df;color:#0f4d34}
 svg.ty{height:24px;stroke:#fff;stroke-width:3.4;stroke-linecap:round;fill:none}
-svg.sk{width:19px;height:21px;fill:#e2b277}
+svg.sk{width:19px;height:21px;fill:#e2b277}svg.sk.x{fill:#e2b27766}svg.sk .xs{stroke:#fff;stroke-width:3.4;stroke-linecap:round}
+.xg{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;margin-right:6px}.leise{opacity:.75;font-size:13px}
+.board .legende{display:flex;align-items:center;gap:6px;font-size:12px;opacity:.8}
 
 @media (max-height:700px) and (max-width:639px){header{padding-top:calc(env(safe-area-inset-top) + 6px);padding-bottom:6px}header h1{font-size:20px}header img{width:28px;height:28px}.fan{height:120px}.fan svg{width:64px;height:100px}}
 /* Breit, aber niedrig (Handy quer, Duo offen): Gegner links, Mitte rechts daneben, Hand darunter */
