@@ -1,4 +1,5 @@
 import * as E from './engine.js';
+import * as T from './stat.js';
 
 const $ = id => document.getElementById(id), main = document.querySelector('main');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -10,9 +11,10 @@ navigator.storage?.persist?.().catch(() => {});
 
 /* ---------- Zustand ---------- */
 const S = read('kniffel.v1', { names: [], games: {} }), save = () => write('kniffel.v1', S);
+S.online ||= {};                              /* beendete Online-Partien, damit die Bestenliste sie auch nach 90 Tagen noch kennt */
 let K = read('kniffel.konto', null);          /* {token, user} */
 const pref = read('kniffel.pref', { mode: 'hier', dice: 'app', joker: false }), savePref = () => write('kniffel.pref', pref);
-const ui = { tab: 'spiel', sel: [], bots: [], hold: [], real: [], cat: null, fin: null, sure: null, open: null, best: 'hier', konto: 'login', recovery: '', invite: '', busy: false };
+const ui = { tab: 'spiel', sel: [], bots: [], hold: [], real: [], cat: null, fin: null, sure: null, open: null, best: 'hier', filt: 'all', sort: 'elo', konto: 'login', recovery: '', invite: '', busy: false };
 let O = null;                                 /* offener Online-Tisch: Antwort des Dienstes */
 let mine = null, best = null, offline = false;
 { const m = location.hash.match(/^#tisch=([a-z0-9]{5})$/i); if (m) { ui.invite = m[1].toLowerCase(); pref.mode = 'online'; history.replaceState(null, '', location.pathname); } }
@@ -46,16 +48,19 @@ const move = o => run(async () => take(await api('table/' + O.g.id, { ...o, v: O
 function take(t) {
   if (t.left) { O = null; clearTurn(); mine = null; loadMine(); return; }
   if (!O || O.g.id !== t.g.id || O.g.turn !== t.g.turn || E.filled(O.g.pl[O.g.turn]) !== E.filled(t.g.pl[O.g.turn])) clearTurn();
-  O = t;
+  O = t; if (t.g.done) keepOnline([t]);
 }
 async function poll(force) {
-  if (!O || !force && (ui.busy || document.hidden || O.g.done)) return;
+  if (!O || !force && (ui.busy || document.hidden)) return;
   const id = O.g.id, v = O.v;
   try { const t = await api('table/' + id + '?v=' + v); if (O && O.g.id === id && O.v === v && t.g) { take(t); render(); } }
   catch (e) { if (e.status === 403 || e.status === 404) { O = null; toast(e.message); loadMine(); render(); } }
 }
 setInterval(poll, 2000);
-async function loadMine() { if (!K) return; try { const r = await api('me'); mine = r.tables; K.user = r.user; write('kniffel.konto', K); } catch { } render(); }
+/* Eine Partie behält Beginn und Ende, auch wenn sie mit „Nochmal“ ins Archiv zieht. Das ist ihr Schlüssel. */
+function keepOnline(L = mine) { for (const { g } of L) if (g.done) S.online[g.created + '-' + g.ended] = g; save(); }
+const finished = () => [...Object.values(S.games).filter(g => g.done).map(g => ({ g })), ...Object.entries(S.online).map(([key, g]) => ({ g, key, on: true }))];
+async function loadMine() { if (!K) return; try { const r = await api('me'); mine = r.tables; K.user = r.user; keepOnline(); write('kniffel.konto', K); } catch { } render(); }
 setInterval(() => { if (!document.hidden && !O && K && ui.tab === 'spiel' && pref.mode === 'online' && !active()) loadMine(); }, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(true); if (!O) loadMine(); } });
 async function loadBest() { try { best = (await api('best')).rows; } catch (e) { best = e.message; } render(); }
@@ -131,31 +136,35 @@ function rank(g) {
   const R = E.ranking(g);
   return '<ol class="rk">' + R.map(r => { const p = g.pl[r.i]; return '<li><span class="p">' + r.rank + '</span><span class="nm">' + esc(p.name) + (p.sc[11] === 50 ? '<span class="tag">Kniffel</span>' : '') + (g.done && R.length > 1 && r.rank === R.at(-1).rank && r.rank > 1 ? '<span class="tag r">Zahlt die Runde</span>' : '') + (p.gone ? '<small>ausgestiegen, Computer spielt weiter</small>' : '') + '</span><span class="v">' + r.sum + '</span></li>'; }).join('') + '</ol>';
 }
-const text = g => 'Scheiss Kniffel! – ' + new Date(g.created).toLocaleDateString('de-AT', { day: 'numeric', month: 'short', year: 'numeric' }) + '\n\n' + E.ranking(g).map(r => r.rank + '. ' + g.pl[r.i].name + ': ' + r.sum).join('\n');
+const text = g => 'Scheiss Kniffel! – ' + new Date(g.created).toLocaleDateString('de-AT', { day: 'numeric', month: 'short', year: 'numeric' }) + '\n' + (g.done ? 'Endstand' : 'Zwischenstand nach Runde ' + E.round(g)) + '\n\n' + E.ranking(g).map(r => r.rank + '. ' + g.pl[r.i].name + ': ' + r.sum).join('\n');
 const lastMove = g => { if (!g.pl.some(p => p.last)) return null; const p = g.pl[(g.turn + g.pl.length - 1) % g.pl.length]; return p.last && { p, ...p.last }; };
 
 function vGame(c) {
   const g = c.g;
   if (c.on && !g.started) return vLobby(g);
-  if (g.done) return '<div class="cols"><div><div class="felt"><div class="hd"><b style="color:var(--gold);font-size:24px">Partie vorbei!</b></div>' + rank(g) + '<div class="btns">' + (c.on ? '' : '<button class="pri" data-a="again">Nochmal</button>') + '<button class="wa" data-share="' + g.id + '">Teilen</button><button class="sec" data-a="close">Fertig</button></div></div></div><div>' + sheet(g) + '</div></div>';
+  if (g.done) return '<div class="cols"><div><div class="felt"><div class="hd"><b style="color:var(--gold);font-size:24px">Partie vorbei!</b></div>' + rank(g) + '<div class="btns">' + '<button class="pri" data-a="again">' + 'Nochmal' + '</button>' + '<button class="wa" data-share="' + g.id + '">Teilen</button><button class="sec" data-a="close">Fertig</button></div></div></div><div>' + sheet(g) + '</div></div>';
   const l = lastMove(g);
   return '<div class="cols g"><div class="a">' + tray(c) + (l || ui.undo?.id === g.id ? '<div class="lastm"><span class="hint">' + (l ? esc(l.p.name) + ': ' + (l.v ? E.CATS[l.k] + ', <b>' + l.v + '</b>' : E.CATS[l.k] + ' gestrichen') : '') + '</span>' + (!c.on && ui.undo?.id === g.id ? '<button class="ghost" data-a="undo">Zurücknehmen</button>' : '') + '</div>' : '') + '</div><div class="b">' + tiles(c) + '</div><div class="c">' + sheet(g) +
-    '<div class="btns" style="margin-top:0">' + (c.on ? '<button class="sec" data-a="back">Zur Übersicht</button><button class="sec" data-a="leave">' + (ui.sure === 'leave' ? 'Wirklich aussteigen?' : 'Aussteigen') + '</button>' : '<button class="sec" data-a="quit">' + (ui.sure === 'quit' ? 'Wirklich verwerfen?' : 'Partie abbrechen') + '</button>') + '</div>' + (c.on ? '<p class="hint">Steigst du aus, spielt der Computer für dich weiter und die Partie zählt als verloren.</p>' : '') + '</div></div>';
+    '<div class="btns" style="margin-top:0"><button class="sec" data-share="' + g.id + '">Zwischenstand teilen</button>' + (c.on ? '<button class="sec" data-a="back">Zur Übersicht</button><button class="sec" data-a="leave">' + (ui.sure === 'leave' ? 'Wirklich aussteigen?' : 'Aussteigen') + '</button>' : '<button class="sec" data-a="quit">' + (ui.sure === 'quit' ? 'Wirklich verwerfen?' : 'Partie abbrechen') + '</button>') + '</div>' + (c.on ? '<p class="hint">Steigst du aus, spielt der Computer für dich weiter und die Partie zählt als verloren.</p>' : '') + '</div></div>';
 }
 const optText = o => (o.dice === 'echt' ? 'echte Würfel' : 'App würfelt') + (o.joker ? ', weitere Kniffel zählen' : '');
+const letzte = g => g.last ? '<div class="felt"><div class="hd"><b>Letzte Partie</b></div><ol class="rk">' + g.last.map(r => '<li><span class="p">' + r.rank + '</span><span class="nm">' + esc(r.name) + '</span><span class="v">' + r.sum + '</span></li>').join('') + '</ol></div>' : '';
 function vLobby(g) {
-  return '<h2>Tisch ' + g.id.toUpperCase() + '</h2><div class="cols"><div><div class="card"><div class="hint">Tischcode zum Weitergeben</div><div class="code">' + g.id.toUpperCase() + '</div><div class="btns">' + waLink(inviteText()) + '<button class="sec" data-a="invite">Anders teilen</button><button class="sec" data-a="copy">Link kopieren</button></div>' +
-    '<p class="hint" style="margin-bottom:0">Wer die App schon als Icon am iPhone hat, gibt dort einfach den Tischcode ein.</p></div></div><div><div class="card"><h3>Am Tisch (' + g.pl.length + ' von ' + E.MAXP + ')</h3>' + g.pl.map((p, i) => '<div class="item"><span><b>' + esc(p.name) + '</b><small>' + (p.bot ? 'Computer, ' + E.BOTS[p.bot].l : i === O.me ? 'das bist du' : 'Mitspieler') + '</small></span>' + (g.host && i !== O.me ? '<button class="ghost" data-kick="' + i + '" aria-label="' + esc(p.name) + ' entfernen">✕</button>' : '') + '</div>').join('') +
+  return '<h2>Tisch ' + g.id.toUpperCase() + '</h2><div class="cols"><div><div class="card"><div class="hint">Tischcode zum Weitergeben</div><div class="code">' + g.id.toUpperCase() + '</div><div class="btns">' + waLink(inviteText()) + '<button class="sec" data-a="invite">Anders teilen</button><button class="sec" data-a="qr">QR-Code zeigen</button><button class="sec" data-a="copy">Link kopieren</button></div>' +
+    '<p class="hint" style="margin-bottom:0">Wer die App schon als Icon am iPhone hat, scannt den QR-Code dort unter „Online“ oder gibt den Tischcode ein.</p></div></div><div><div class="card"><h3>Am Tisch (' + g.pl.length + ' von ' + E.MAXP + ')</h3>' + g.pl.map((p, i) => '<div class="item"><span><b>' + esc(p.name) + '</b><small>' + (p.bot ? 'Computer, ' + E.BOTS[p.bot].l : i === O.me ? 'das bist du' : 'Mitspieler') + '</small></span>' + (g.host && i !== O.me ? '<button class="ghost" data-kick="' + i + '" aria-label="' + esc(p.name) + ' entfernen">✕</button>' : '') + '</div>').join('') +
     (g.host ? '<h3>Computer dazusetzen</h3><div class="chips">' + [1, 2, 3].map(b => '<button class="chip" data-bot="' + b + '">' + E.BOTS[b].name + ' <small>' + E.BOTS[b].l + '</small></button>').join('') + '</div><div class="btns"><button class="pri" data-a="start"' + (g.pl.length < 2 ? ' disabled' : '') + '>Partie starten</button></div>' : '<p class="hint">Gleich geht es los. Starten kann, wer den Tisch eröffnet hat.</p>') +
-    '<p class="hint">Gespielt wird so: ' + optText(g.opt) + '.</p><div class="btns"><button class="sec" data-a="back">Zur Übersicht</button><button class="sec" data-a="leave">' + (ui.sure === 'leave' ? 'Wirklich verlassen?' : 'Tisch verlassen') + '</button></div></div></div></div>';
+    '<p class="hint">Gespielt wird so: ' + optText(g.opt) + '.</p><div class="btns"><button class="sec" data-a="back">Zur Übersicht</button><button class="sec" data-a="leave">' + (ui.sure === 'leave' ? 'Wirklich verlassen?' : 'Tisch verlassen') + '</button></div></div>' + letzte(g) + '</div></div>';
 }
 
 /* ---------- Neue Partie ---------- */
 const HERO = '<svg class="hero" viewBox="0 0 300 118" role="img" aria-label="Fünf Würfel">' + [[1, 8, 34, -12], [5, 62, 12, 7], [6, 120, 34, -5], [3, 178, 10, 11], [4, 232, 38, -9]].map(([n, x, y, r]) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ' 29 29)"><rect y="4" width="58" height="58" rx="11" opacity=".18"/><rect width="58" height="58" rx="11" fill="' + (n === 1 ? '#c8302c' : '#fffdf7') + '" stroke="#cfc6b0"/>' + PIPS[n].map(p => '<circle cx="' + (14 + (p - 1) % 3 * 15) + '" cy="' + (14 + (Math.ceil(p / 3) - 1) * 15) + '" r="' + (n === 1 ? 9 : 5.5) + '" fill="' + (n === 1 ? '#f5d21c' : '#1d1a14') + '"/>').join('') + '</g>').join('') + '</svg>';
-const RULES = '<details class="card" id="rules"><summary>Regeln kurz erklärt</summary><ul><li>Pro Zug hast du bis zu drei Würfe. Zwischendurch lässt du liegen, was passt.</li><li>Danach trägst du genau ein Feld ein. Passt nichts, streichst du eines mit 0.</li><li>Oben zählen nur die jeweiligen Augen. Ab 63 Punkten oben gibt es 35 Bonus.</li><li>Dreier- und Viererpasch und Chance: alle Augen. Full House 25, kleine Straße 30, große Straße 40, Kniffel 50.</li><li>Nach 13 Runden gewinnt die höchste Summe.</li><li>Hausregel „Weitere Kniffel zählen“: Hast du beim Kniffel schon 50 stehen, bringt jeder weitere 50 Extrapunkte. Ist das obere Feld seiner Zahl schon voll, gilt er auch als Full House oder Straße.</li></ul></details>';
+const RULES = '<details class="card" id="rules"><summary>Regeln kurz erklärt</summary><ul><li>Pro Zug hast du bis zu drei Würfe. Zwischendurch lässt du liegen, was passt.</li><li>Danach trägst du genau ein Feld ein. Passt nichts, streichst du eines mit 0.</li><li>Oben zählen nur die jeweiligen Augen. Ab 63 Punkten oben gibt es 35 Bonus.</li><li>Beim Dreierpasch zählen die drei gleichen Würfel, beim Viererpasch die vier gleichen, bei der Chance alle Augen. Full House 25, kleine Straße 30, große Straße 40, Kniffel 50.</li><li>Nach 13 Runden gewinnt die höchste Summe.</li><li>Hausregel „Weitere Kniffel zählen“: Hast du beim Kniffel schon 50 stehen, bringt jeder weitere 50 Extrapunkte. Ist das obere Feld seiner Zahl schon voll, gilt er auch als Full House oder Straße.</li></ul></details>';
 const seg = (k, v, o) => '<div class="seg">' + o.map(([x, t]) => '<button data-seg="' + k + ':' + x + '" aria-pressed="' + (v === x) + '" class="' + (v === x ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
 const botChips = () => '<div class="chips">' + [1, 2, 3].map(b => { const n = ui.bots.filter(x => x === b).length; return '<button class="chip' + (n ? ' on' : '') + '" data-pb="' + b + '" aria-pressed="' + !!n + '">' + E.BOTS[b].name + ' <small>' + E.BOTS[b].l + '</small></button>'; }).join('') + '</div>';
 const optForm = () => '<h3>Würfel</h3>' + seg('dice', pref.dice, [['app', 'App würfelt'], ['echt', 'Echte Würfel']]) + '<div class="hint">' + (pref.dice === 'app' ? 'Der Würfel-Simulator würfelt, du tippst an, was liegen bleibt.' : 'Ihr würfelt am Tisch und tippt den fertigen Wurf ein. Computergegner würfeln weiter in der App.') + '</div><label class="chk"><input type="checkbox" id="joker"' + (pref.joker ? ' checked' : '') + '><span>Weitere Kniffel zählen (50 Extrapunkte und Joker)</span></label>';
+const SCAN = '<div class="btns"><button class="sec" type="button" data-a="scan">QR-Code scannen</button></div>';
+/* Beendete Tische bleiben zwei Wochen in der Liste, damit dieselbe Runde weiterspielen kann */
+const offen = t => !t.g.arch && (!t.g.done || Date.now() - t.g.ended < 12096e5);
 function vStart() {
   let h = '<div class="cols"><div>' + HERO + seg('mode', pref.mode, [['hier', 'An diesem Handy'], ['online', 'Online']]);
   if (pref.mode === 'hier') {
@@ -163,11 +172,11 @@ function vStart() {
     h += '<div class="card"><h3>Wer spielt?</h3>' + (N.length ? '<div class="chips">' + N.map(n => { const i = ui.sel.indexOf(n.n); return '<button class="chip' + (i >= 0 ? ' on' : '') + '" data-p="' + esc(n.n) + '" aria-pressed="' + (i >= 0) + '">' + (i >= 0 ? '<b>' + (i + 1) + '</b>' : '') + esc(n.n) + (ui.edit ? ' <span data-hide="' + esc(n.n) + '">✕</span>' : '') + '</button>'; }).join('') + '</div>' : '<div class="hint">Trag dich und deine Mitspieler ein.</div>') +
       '<form class="row" id="addf"><input id="newn" aria-label="Neuer Spieler" placeholder="Name" maxlength="16" autocomplete="off" enterkeyhint="done"><button class="sec">Dazu</button></form>' + (N.length ? '<button class="ghost" data-a="edit">' + (ui.edit ? 'Fertig' : 'Namen entfernen') + '</button>' : '') +
       '<h3>Computer</h3>' + botChips() + optForm() + '<div class="btns"><button class="pri" data-a="go"' + (ui.sel.length && all <= E.MAXP ? '' : ' disabled') + '>Partie starten' + (all ? ' (' + all + ')' : '') + '</button></div>' + (all > E.MAXP ? '<p class="err">Höchstens ' + E.MAXP + ' am Tisch.</p>' : '') + '</div>';
-  } else if (!K) h += (ui.invite ? '<div class="card"><b>Du bist an Tisch ' + esc(ui.invite.toUpperCase()) + ' eingeladen.</b><div class="hint">Melde dich an oder leg dir ein Konto an, dann sitzt du gleich dabei.</div></div>' : '') + vLogin();
+  } else if (!K) h += (ui.invite ? '<div class="card"><b>Du bist an Tisch ' + esc(ui.invite.toUpperCase()) + ' eingeladen.</b><div class="hint">Melde dich an oder leg dir ein Konto an, dann sitzt du gleich dabei.</div></div>' : '<div class="card"><h3>Zu einem Tisch eingeladen?</h3><div class="hint">Scann den QR-Code und melde dich dann an.</div>' + SCAN + '</div>') + vLogin();
   else {
-    const run = (mine || []).filter(t => !t.g.done);
-    h += (offline ? '<p class="err">Gerade keine Verbindung.</p>' : '') + (run.length ? '<div class="card"><h3>Deine Tische</h3>' + run.map(t => { const g = t.g, my = g.started && g.turn === t.me; return '<button class="item' + (my ? ' me' : '') + '" data-tab="' + g.id + '"><span><b>' + g.pl.map(p => esc(p.name)).join(', ') + '</b><small>' + (!g.started ? 'wartet auf den Start' : my ? 'Du bist dran' : esc(g.pl[g.turn].name) + ' ist dran') + ', Tisch ' + g.id.toUpperCase() + '</small></span>›</button>'; }).join('') + '</div>' : '') +
-      '<div class="card"><h3>Mit Tischcode beitreten</h3><form class="row" id="joinf"><input id="tc" aria-label="Tischcode" placeholder="Tischcode" maxlength="5" autocapitalize="none" autocomplete="off" spellcheck="false" value="' + esc(ui.invite) + '"><button class="pri">Beitreten</button></form></div>' +
+    const run = (mine || []).filter(offen);
+    h += (offline ? '<p class="err">Gerade keine Verbindung.</p>' : '') + (run.length ? '<div class="card"><h3>Deine Tische</h3>' + run.map(t => { const g = t.g, my = !g.done && g.started && g.turn === t.me; return '<button class="item' + (my ? ' me' : '') + '" data-tab="' + g.id + '"><span><b>' + g.pl.map(p => esc(p.name)).join(', ') + '</b><small>' + (g.done ? 'Partie vorbei' : !g.started ? 'wartet auf den Start' : my ? 'Du bist dran' : esc(g.pl[g.turn].name) + ' ist dran') + ', Tisch ' + g.id.toUpperCase() + '</small></span>›</button>'; }).join('') + '</div>' : '') +
+      '<div class="card"><h3>Mit Tischcode beitreten</h3><form class="row" id="joinf"><input id="tc" aria-label="Tischcode" placeholder="Tischcode" maxlength="5" autocapitalize="none" autocomplete="off" spellcheck="false" value="' + esc(ui.invite) + '"><button class="pri">Beitreten</button></form>' + SCAN + '</div>' +
       '<div class="card"><h3>Neuen Tisch eröffnen</h3><h3>Computer</h3>' + botChips() + optForm() + '<div class="btns"><button class="pri" data-a="table">Tisch eröffnen</button></div><p class="hint" style="margin-bottom:0">In die Online-Bestenliste kommen Partien mit mindestens zwei Menschen, bei denen die App würfelt.</p></div>';
   }
   return h + '</div><div>' + RULES + '</div></div>';
@@ -175,30 +184,50 @@ function vStart() {
 
 /* ---------- Partien, Bestenliste, Konto ---------- */
 function vPartien() {
-  const L = [...Object.values(S.games).filter(g => g.done).map(g => ({ g })), ...(mine || []).filter(t => t.g.done).map(t => ({ g: t.g, on: true }))].sort((a, b) => b.g.ended - a.g.ended);
+  const L = finished().sort((a, b) => b.g.ended - a.g.ended);
   return '<h2>Partien</h2>' + (L.length ? L.map(({ g, on }) => {
     const R = E.ranking(g), o = ui.open === g.id;
     return '<div class="card"><button class="item" style="margin:0;border:0;background:none;padding:0" data-open="' + g.id + '" aria-expanded="' + o + '"><span><b>' + R.filter(r => r.rank === 1).map(r => esc(g.pl[r.i].name)).join(' und ') + ' mit ' + R[0].sum + '</b><small>' + new Date(g.ended).toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'short' }) + (on ? ', online' : '') + ' · ' + R.map(r => esc(g.pl[r.i].name) + ' ' + r.sum).join(', ') + '</small></span>' + (o ? '⌃' : '⌄') + '</button>' +
       (o ? '<div style="margin-top:10px">' + sheet(g) + '</div><div class="btns" style="margin-top:0"><button class="wa" data-share="' + g.id + '">Teilen</button>' + (on ? '' : '<button class="sec" data-del="' + g.id + '">' + (ui.sure === g.id ? 'Wirklich löschen?' : 'Löschen') + '</button>') + '</div>' : '') + '</div>';
-  }).join('') : '<div class="card hint">Noch keine Partie zu Ende gespielt.</div>');
+  }).join('') : '<div class="card hint">Noch keine Partie zu Ende gespielt.</div>') +
+    '<div class="card"><h3>Daten sichern</h3><div class="hint">Sicherung als Datei, zum Aufheben oder um Partien von einem anderen Gerät zu übernehmen.</div><div class="btns"><button class="sec" data-a="exp">Exportieren</button><button class="sec" data-a="imp">Importieren</button></div></div>';
 }
+const day = t => new Date(t).toLocaleDateString('de-AT', { day: 'numeric', month: 'short', year: '2-digit' });
+const parts = n => n + (n === 1 ? ' Partie' : ' Partien');
+/* Rangliste: ab T.MINP Partien mit Platz, darunter Einspielphase */
+function ladder(rows) {
+  const li = (x, i) => '<li><span class="p">' + (i == null ? '–' : i + 1) + '</span><span><span class="nm" style="display:block">' + esc(x.name) + '</span><small>' + x.sub + '</small></span><span class="v">' + x.v + (x.tr ? '<span class="tr ' + (x.tr > 0 ? 'up">▲ +' : 'dn">▼ ') + x.tr + '</span>' : '') + '</span></li>';
+  const ok = rows.filter(x => x.n >= T.MINP), pr = rows.filter(x => x.n < T.MINP);
+  return '<div class="felt">' + (ok.length ? '<ol class="rk">' + ok.map(li).join('') + '</ol>' : '<div style="font-size:14px;opacity:.85">Noch niemand hat ' + T.MINP + ' Partien gespielt.</div>') +
+    (pr.length ? '<div style="font-size:12px;opacity:.8;margin-top:12px">In der Einspielphase (unter ' + T.MINP + ' Partien)</div><ol class="rk prov">' + pr.map(x => li(x)).join('') + '</ol>' : '') + '</div>';
+}
+const WERTUNG = '<details class="card" id="wert"><summary>Wie wird gewertet?</summary><p><b>Wertung</b> wie beim Schach und wie bei Scheiss Paris: Alle starten mit ' + T.BASE + '. In jeder Partie zählst du als Sieger gegen alle, die weniger Punkte haben. Siege gegen Stärkere bringen mehr, Niederlagen gegen Schwächere kosten mehr.</p><p><b>Platz-%</b>: 100 % heißt immer Erster, 0 % immer Letzter, egal wie viele mitspielen.</p><p>In die Rangliste kommt man ab ' + T.MINP + ' Partien. Partien allein zählen nur für Schnitt und Rekord. Wer aussteigt, gilt als Letzter.</p><p>Unter „Meine Partien“ zählen alle Partien an diesem Handy und deine Online-Partien, auch gegen den Computer. Unter „Online“ zählen nur Partien zwischen Menschen, bei denen die App würfelt.</p></details>';
+function mineStat() {
+  const G = finished().map(x => x.g), L = T.lineups(G); if (ui.filt !== 'all' && !L.some(l => l.k === ui.filt)) ui.filt = 'all';
+  const { rows, recs } = T.compute(G, ui.filt); rows.sort((a, b) => b.elo - a.elo);
+  return { L, recs, rows, list: rows.filter(x => x.m).map(x => ({ name: x.name, n: x.m, v: Math.round(x.elo), tr: Math.round(x.elo - x.prev), sub: parts(x.m) + ', ' + Math.round(100 * x.q / x.m) + ' % Platzquote' })) };
+}
+const onlineList = () => best.map(x => ({ name: x.name, n: x.games, v: x.elo, sub: parts(x.games) + ', ' + x.wins + ' gewonnen, Schnitt ' + x.avg + ', bestes Ergebnis ' + x.best }));
 function vStat() {
-  let rows, h = '<h2>Bestenliste</h2>' + seg('best', ui.best, [['hier', 'Dieses Handy'], ['online', 'Online']]);
-  if (ui.best === 'hier') {
-    const P = {};
-    for (const g of Object.values(S.games)) if (g.done) for (const r of E.ranking(g)) {
-      const p = g.pl[r.i], x = P[p.name] ||= { name: p.name, games: 0, wins: 0, sum: 0, best: 0, kn: 0 };
-      x.games++; x.sum += r.sum; x.best = Math.max(x.best, r.sum); if (r.rank === 1 && g.pl.length > 1) x.wins++; if (p.sc[11] === 50) x.kn += 1 + p.x;
-    }
-    rows = Object.values(P).map(x => ({ ...x, v: Math.round(x.sum / x.games), sub: x.games + (x.games === 1 ? ' Partie' : ' Partien') + ', ' + x.wins + ' gewonnen, bestes Ergebnis ' + x.best + ', ' + x.kn + ' Kniffel' })).sort((a, b) => b.v - a.v);
-    h += '<p class="hint">Gereiht nach Punkteschnitt.</p>';
-  } else {
+  const h = '<h2>Bestenliste</h2>' + seg('best', ui.best, [['hier', 'Meine Partien'], ['online', 'Online']]), share = '<button class="wa" data-a="shst" style="width:100%;margin-bottom:14px">Bestenliste teilen</button>';
+  if (ui.best === 'online') {
     if (typeof best === 'string') return h + '<div class="card err">' + esc(best) + '</div>';
     if (!best) return h + '<div class="card hint">Lädt …</div>';
-    rows = best.map(x => ({ ...x, v: x.elo, sub: x.games + (x.games === 1 ? ' Partie' : ' Partien') + ', ' + x.wins + ' gewonnen, Schnitt ' + x.avg + ', bestes Ergebnis ' + x.best }));
-    h += '<p class="hint">Gereiht nach Wertung wie beim Schach: Alle starten mit 1000, Siege gegen Stärkere bringen mehr.</p>';
+    return h + (best.length ? ladder(onlineList()) + share : '<div class="card hint">Hier steht noch niemand. Spiel eine Online-Partie zu Ende.</div>') + WERTUNG;
   }
-  return h + (rows.length ? '<div class="felt"><ol class="rk">' + rows.map((x, i) => '<li><span class="p">' + (i + 1) + '</span><span><span class="nm" style="display:block">' + esc(x.name) + '</span><small>' + x.sub + '</small></span><span class="v">' + x.v + '</span></li>').join('') + '</ol></div>' : '<div class="card hint">Hier steht noch niemand. Spiel eine Partie zu Ende.</div>');
+  const { L, recs, rows, list } = mineStat();
+  if (!rows.length) return h + '<div class="card hint">Hier steht noch niemand. Spiel eine Partie zu Ende.</div>' + WERTUNG;
+  const rec = (r, l, x = '') => r ? '<div class="rec"><b>' + r.v + x + '</b><span>' + l + ', ' + esc(r.name) + ', ' + day(r.at) + '</span></div>' : '';
+  const T2 = [...rows].sort((a, b) => T.val(b, ui.sort) - T.val(a, ui.sort));
+  return h + (L.length ? '<select id="filt" aria-label="Besetzung"><option value="all">Alle Partien, alle Besetzungen</option>' + L.map(l => '<option value="' + esc(l.k) + '"' + (ui.filt === l.k ? ' selected' : '') + '>' + esc(l.names.join(', ')) + ' (' + parts(l.c) + ')</option>').join('') + '</select>' : '') +
+    '<div class="cols"><div>' + (list.length ? ladder(list) + share : '<div class="card hint">Eine Wertung gibt es ab der ersten Partie zu zweit oder gegen den Computer.</div>') + '</div><div><div class="card"><h3>Rekorde</h3><div class="recs">' +
+    rec(recs.best, 'Höchstes Ergebnis') + rec(recs.win, 'Siege in Serie', '×') + rec(recs.last, 'Letzter in Serie', '×') + rec(recs.lead, 'Größter Vorsprung') + '</div></div></div></div>' +
+    '<div class="card" style="padding:4px"><div class="scroll"><table class="st"><thead><tr><th>Spieler</th>' + T.COLS.map(c => '<th' + (ui.sort === c[0] ? ' aria-sort="descending"' : '') + '><button data-sort="' + c[0] + '">' + c[1] + '</button></th>').join('') + '</tr></thead><tbody>' +
+    T2.map(x => '<tr><td>' + esc(x.name) + '</td>' + T.COLS.map(c => '<td>' + T.fmt(x, c[0]) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div></div>' + WERTUNG;
+}
+function statText() {
+  const on = ui.best === 'online', l = on ? onlineList() : mineStat().list, li = x => x.name + ': ' + x.v + ' (' + parts(x.n) + ')', ok = l.filter(x => x.n >= T.MINP), pr = l.filter(x => x.n < T.MINP);
+  return 'Scheiss Kniffel! – Bestenliste' + (on ? ' online' : '') + (!on && ui.filt !== 'all' ? '\nBesetzung: ' + ui.filt.split('|').join(', ') : '') + '\n' + (ok.length ? '\n' + ok.map((x, i) => (i + 1) + '. ' + li(x)).join('\n') + '\n' : '') + (pr.length ? '\nEinspielphase (unter ' + T.MINP + ' Partien):\n' + pr.map(li).join('\n') : '');
 }
 function vLogin() {
   const m = ui.konto, f = (id, l, a) => '<label>' + l + '<input id="' + id + '" required ' + a + '></label>';
@@ -206,7 +235,7 @@ function vLogin() {
     (m === 'reset' ? f('kc', 'Notfallcode', 'autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="z. B. abcd-efgh-jkmn"') : '') + f('kp', m === 'reset' ? 'Neues Passwort' : 'Passwort', 'type="password" ' + (m === 'login' ? 'autocomplete="current-password"' : 'minlength="8" placeholder="mindestens 8 Zeichen" autocomplete="new-password"')) +
     '<button class="pri"' + (ui.busy ? ' disabled' : '') + '>' + (ui.busy ? 'Moment …' : { login: 'Anmelden', register: 'Konto anlegen', reset: 'Passwort neu setzen' }[m]) + '</button></form>' + (m === 'register' ? '<p class="hint" style="margin-bottom:0">Den Namen sehen alle in der Bestenliste. Eine E-Mail-Adresse brauchst du nicht.</p>' : m === 'login' ? '<button class="ghost" data-seg="konto:reset">Passwort vergessen</button>' : '') + '</div>';
 }
-const PRIV = '<details class="card" id="priv"><summary>Was gespeichert wird</summary><p>Partien an diesem Handy bleiben auf diesem Handy.</p><p>Für Online-Partien speichert der Dienst bei Cloudflare (Datenbank in der EU) deinen Namen, einen aus dem Passwort gerechneten Schlüssel, deine Tische und deine Ergebnisse. Das Passwort selbst wird nie übertragen. Gegen Missbrauch wird deine IP-Adresse kurz und nur verschlüsselt gezählt.</p><p>Beendete Tische werden nach 90 Tagen gelöscht. Löschst du dein Konto, verschwinden Name, Anmeldung und Ergebnisse sofort; an alten Tischen steht dann „Gelöscht“.</p></details>';
+const PRIV = '<details class="card" id="priv"><summary>Was gespeichert wird</summary><p>Partien an diesem Handy bleiben auf diesem Handy. Dort merkt sich die App auch deine beendeten Online-Partien für die Bestenliste.</p><p>Für Online-Partien speichert der Dienst bei Cloudflare (Datenbank in der EU) deinen Namen, einen aus dem Passwort gerechneten Schlüssel, deine Tische und deine Ergebnisse. Das Passwort selbst wird nie übertragen. Gegen Missbrauch wird deine IP-Adresse kurz und nur verschlüsselt gezählt.</p><p>Beendete Tische werden nach 90 Tagen gelöscht. Löschst du dein Konto, verschwinden Name, Anmeldung und Ergebnisse sofort; an alten Tischen steht dann „Gelöscht“.</p></details>';
 function vKonto() {
   if (!K) return '<h2>Konto</h2><p class="hint">Brauchst du nur für Online-Partien. An diesem Handy spielst du auch ohne.</p>' + vLogin() + PRIV;
   const u = K.user;
@@ -255,6 +284,14 @@ async function share(t) { if (navigator.share) { try { await navigator.share({ t
 const copy = t => navigator.clipboard.writeText(t).then(() => toast('Kopiert'), () => toast('Kopieren geht hier nicht'));
 const link = () => location.origin + location.pathname + '#tisch=' + O.g.id;
 const inviteText = () => 'Komm an meinen Kniffel-Tisch:\n' + link() + '\n\nOder in der App den Tischcode eingeben: ' + O.g.id.toUpperCase();
+function zeigeQR() {
+  const m = window.makeQR(link()), n = m.length + 6, d = document.createElement('dialog');
+  let p = ''; m.forEach((r, y) => r.forEach((v, x) => { if (v) p += 'M' + (x + 3) + ' ' + (y + 3) + 'h1v1h-1z'; }));
+  d.id = 'qr'; d.setAttribute('aria-label', 'QR-Code zum Tisch');
+  d.innerHTML = '<div>In der App unter „Online“ scannen oder mit der Handykamera</div><svg viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges"><path d="' + p + '" fill="#0f4d34"/></svg><b>' + O.g.id.toUpperCase() + '</b><button class="sec">Schließen</button>';
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('button')) d.close(); }); d.addEventListener('close', () => d.remove());
+  document.body.append(d); d.showModal();
+}
 const sure = (k, f) => { if (ui.sure === k) { ui.sure = null; f(); } else { ui.sure = k; render(); } };
 const join = code => run(async () => { O = null; take(await api('table/' + code, { act: 'join' })); ui.invite = ''; });
 function start(pl, opt) { const g = E.newGame(uid(), pl, opt); S.games[g.id] = g; ui.fin = ui.undo = ui.plan = null; clearTurn(); save(); render(); }
@@ -272,7 +309,7 @@ const A = {
     for (const b of ui.bots) { n[b] = (n[b] || 0) + 1; pl.push({ name: E.BOTS[b].name + (ui.sel.includes(E.BOTS[b].name) ? ' (Computer)' : ''), bot: b }); }
     start(pl, { dice: pref.dice, joker: pref.joker });
   },
-  again() { const g = cur().g; start([...g.pl.slice(1), g.pl[0]].map(({ name, bot }) => bot ? { name, bot } : { name }), g.opt); },
+  again() { const c = cur(), g = c.g; if (c.on) return move({ act: 'again' }); start([...g.pl.slice(1), g.pl[0]].map(({ name, bot }) => bot ? { name, bot } : { name }), g.opt); },
   close() { ui.fin = null; if (O) { O = null; loadMine(); } clearTurn(); render(); },
   back() { O = null; clearTurn(); loadMine(); render(); },
   quit() { sure('quit', () => { delete S.games[active().id]; ui.plan = null; clearTurn(); save(); render(); }); },
@@ -280,6 +317,25 @@ const A = {
   skip() { move({ act: 'skip' }); }, start() { move({ act: 'start' }); },
   table() { run(async () => { O = null; take(await api('table', { opt: { dice: pref.dice, joker: pref.joker }, bots: ui.bots })); }); },
   invite() { share(inviteText()); },
+  qr() { zeigeQR(); }, shst() { share(statText()); },
+  exp() {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ kniffel: 1, names: S.names, games: Object.fromEntries(Object.entries(S.games).filter(([, g]) => g.done)), online: S.online }, null, 1)], { type: 'application/json' }));
+    a.download = 'scheiss-kniffel-' + new Date().toLocaleDateString('sv') + '.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  },
+  imp() {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/json,.json'; i.hidden = true; document.body.append(i);
+    i.addEventListener('change', async () => {
+      try {
+        const d = JSON.parse(await i.files[0].text()); let n = 0; if (d.kniffel !== 1) throw 0;
+        for (const g of Object.values(d.games || {})) if (T.valid(g) && !S.games[g.id]) { S.games[g.id] = { ...g, opt: g.opt || {} }; n++; }
+        for (const g of Object.values(d.online || {})) { const k = g?.created + '-' + g?.ended; if (T.valid(g) && !S.online[k]) { S.online[k] = { ...g, opt: g.opt || {} }; n++; } }
+        for (const x of d.names || []) if (typeof x?.n === 'string' && x.n.length <= 16 && !S.names.some(y => y.n.toLowerCase() === x.n.toLowerCase())) S.names.push({ n: x.n, used: +x.used || 0, hidden: !!x.hidden });
+        save(); render(); toast('Importiert: ' + parts(n));
+      } catch { toast('Datei nicht lesbar'); } finally { i.remove(); }
+    });
+    i.click();
+  },
+  scan() { scanTisch(c => { if (!/^[a-z0-9]{5}$/.test(c)) return toast('Diesen Tisch gibt es nicht'); pref.mode = 'online'; ui.invite = c; ui.tab = 'spiel'; if (K) join(c); else render(); }); },
   copy() { copy(link()); }, copyrec() { copy(ui.recovery); }, recok() { ui.recovery = ''; if (ui.invite) { ui.tab = 'spiel'; join(ui.invite); } else render(); },
   edit() { ui.edit = !ui.edit; render(); },
   logout() { const f = api('logout', {}).catch(() => {}); f.finally(() => { K = null; O = null; mine = null; ui.recovery = ''; write('kniffel.konto', null); render(); }); }
@@ -289,22 +345,23 @@ document.addEventListener('click', e => {
   if (ui.sure && !(d.a === ui.sure || d.del === ui.sure)) ui.sure = null;
   if (b.id === 'who') { ui.tab = 'konto'; return render(); }
   if (d.hide) { S.names.find(n => n.n === d.hide).hidden = true; ui.sel = ui.sel.filter(x => x !== d.hide); save(); return render(); }
-  if (d.t) { ui.tab = d.t; render(); if (d.t === 'stat' && ui.best === 'online') loadBest(); if (d.t !== 'stat' && K && !O) loadMine(); return; }
+  if (d.t) { ui.tab = d.t; render(); if (d.t === 'stat' && ui.best === 'online') loadBest(); if (K && (d.t === 'partien' || d.t !== 'stat' && !O)) loadMine(); return; }
   if (d.a) return A[d.a]();
   if (d.seg) { const [k, v] = d.seg.split(':'); if (k === 'mode' || k === 'dice') { pref[k] = v; savePref(); if (v === 'online') loadMine(); } else { ui[k] = v; if (k === 'best' && v === 'online') loadBest(); } return render(); }
   if (d.p) { const i = ui.sel.indexOf(d.p); i >= 0 ? ui.sel.splice(i, 1) : ui.sel.push(d.p); return render(); }
   if (d.pb) { const n = +d.pb; ui.bots = ui.bots.includes(n) ? ui.bots.filter(x => x !== n) : [...ui.bots, n]; return render(); }
   if (d.die) { const i = +d.die, c = cur(); if (c.g.opt.dice === 'echt') { ui.real.splice(i, 1); c.g.dice = null; c.g.rolls = 0; ui.cat = null; if (!c.on) save(); } else ui.hold = ui.hold.includes(i) ? ui.hold.filter(x => x !== i) : [...ui.hold, i]; return render(); }
   if (d.real) { const c = cur(); ui.real = [...ui.real, +d.real].slice(0, 5); if (ui.real.length === 5) { E.setDice(c.g, ui.real); if (!c.on) { ui.undo = null; save(); } } return render(); }
+  if (d.sort) { ui.sort = d.sort; return render(); }
   if (d.cat) { ui.cat = ui.cat === +d.cat ? null : +d.cat; return render(); }
   if (d.bot) return move({ act: 'bot', level: +d.bot });
   if (d.kick) return move({ act: 'kick', i: +d.kick });
   if (d.tab) return run(async () => { O = null; take(await api('table/' + d.tab)); });
   if (d.open) { ui.open = ui.open === d.open ? null : d.open; return render(); }
-  if (d.share) { const g = O?.g.id === d.share ? O.g : S.games[d.share] || mine?.find(t => t.g.id === d.share)?.g; return g && share(text(g)); }
+  if (d.share) { const g = O?.g.id === d.share ? O.g : S.games[d.share] || Object.values(S.online).find(g => g.id === d.share) || mine?.find(t => t.g.id === d.share)?.g; return g && share(text(g)); }
   if (d.del) return sure(d.del, () => { delete S.games[d.del]; if (ui.fin === d.del) ui.fin = null; save(); render(); });
 });
-document.addEventListener('change', e => { if (e.target.id === 'joker') { pref.joker = e.target.checked; savePref(); } });
+document.addEventListener('change', e => { if (e.target.id === 'joker') { pref.joker = e.target.checked; savePref(); } if (e.target.id === 'filt') { ui.filt = e.target.value; render(); } });
 document.addEventListener('submit', e => {
   e.preventDefault(); const id = e.target.id, val = x => $(x).value;
   if (id === 'addf') {
@@ -319,7 +376,7 @@ document.addEventListener('submit', e => {
     if (m !== 'login' && pw.length < 8) return toast('Das Passwort braucht mindestens 8 Zeichen');
     run(async () => { render(); signIn(await api(m, { name, key: await derive(name, pw), code })); ui.konto = 'login'; if (ui.recovery) ui.tab = 'konto'; }).then(() => { if (K && ui.invite && !ui.recovery) { ui.tab = 'spiel'; join(ui.invite); } });
   }
-  if (id === 'delf') { const pw = val('dp'); run(async () => { await api('delete', { key: await derive(K.user.name, pw) }); K = O = mine = null; ui.recovery = ''; write('kniffel.konto', null); toast('Dein Konto ist gelöscht'); }); }
+  if (id === 'delf') { const pw = val('dp'); run(async () => { await api('delete', { key: await derive(K.user.name, pw) }); K = O = mine = null; S.online = {}; save(); ui.recovery = ''; write('kniffel.konto', null); toast('Dein Konto ist gelöscht'); }); }
 });
 /* Hält das System seitlich eine Leiste mit Uhr und Akku frei (iPhone Duo), zieht die Navigation dorthin */
 {

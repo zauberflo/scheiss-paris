@@ -1,8 +1,8 @@
 // Offline-Cache. Nach Änderungen an der App die Versionsnummer erhöhen.
-const C = 'scheiss-paris-v25';
+const C = 'scheiss-paris-v26';
 const FILES = ['./', 'index.html', 'config.js', 'qrcode.js', 'manifest.webmanifest', 'icon-v2.svg', 'icon-180-v2.png',
-  'icon-192-v2.png', 'icon-512-v2.png', 'icon-maskable-512-v2.png', 'favicon-32-v2.png', 'spiele.js',
-  'kniffel/', 'kniffel/index.html', 'kniffel/style.css', 'kniffel/app.js', 'kniffel/engine.js', 'kniffel/icon.svg'];
+  'icon-192-v2.png', 'icon-512-v2.png', 'icon-maskable-512-v2.png', 'favicon-32-v2.png', 'spiele.js', 'scanner.js', 'jsqr.js',
+  'kniffel/', 'kniffel/index.html', 'kniffel/style.css', 'kniffel/app.js', 'kniffel/engine.js', 'kniffel/stat.js', 'kniffel/icon.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -42,7 +42,7 @@ async function load(env, code) {
   return { v: r.v, updated: r.updated, g: JSON.parse(r.state) };
 }
 async function store(env, t) {
-  const now = Date.now(), st = t.g.done ? 'done' : t.g.started ? 'play' : 'lobby';
+  const now = Date.now(), st = t.g.done ? 'done' : t.g.started || t.g.last ? 'play' : 'lobby';
   const r = await env.DB.prepare('UPDATE tables SET v=v+1,status=?,state=?,updated=? WHERE code=? AND v=?').bind(st, JSON.stringify(t.g), now, t.g.id, t.v).run();
   if (!r.meta.changes) throw new Err(409, 'Der Tisch hat sich gerade geändert');
   t.v++; t.updated = now;
@@ -104,10 +104,24 @@ async function leave(env, t, u) {
   }
   await env.DB.prepare('DELETE FROM seats WHERE code=? AND uid=?').bind(g.id, u.id).run();
 }
+/* Nochmal am selben Tisch: Die beendete Partie zieht unter einem eigenen Code ins Archiv, der Tisch wartet wieder auf den Start.
+   Alles in einer Transaktion und nur, wenn der Tisch noch auf Stand v ist, sonst entstünde bei zwei Tipps eine doppelte Partie. */
+async function again(env, t, u) {
+  const { last: _, ...old } = t.g, code = old.id, ac = rnd(5), now = Date.now(), pl = old.pl.filter(p => !p.gone && (p.uid || p.bot));
+  const g = { ...E.newGame(code, [...pl.slice(1), pl[0]].map(({ name, uid, bot }) => uid ? { name, uid } : { name, bot }), old.opt),
+    host: pl.some(p => p.uid === old.host) ? old.host : u.id, started: false, last: E.ranking(old).map(r => ({ rank: r.rank, name: old.pl[r.i].name, sum: r.sum })) };
+  const r = await env.DB.batch([
+    env.DB.prepare("INSERT INTO tables(code,v,status,state,updated) SELECT ?,1,'done',?,updated FROM tables WHERE code=? AND v=?").bind(ac, JSON.stringify({ ...old, id: ac, arch: true }), code, t.v),
+    env.DB.prepare('INSERT INTO seats(code,uid) SELECT ?1,uid FROM seats WHERE code=?2 AND EXISTS(SELECT 1 FROM tables WHERE code=?1)').bind(ac, code),
+    env.DB.prepare("UPDATE tables SET v=v+1,status='play',state=?,updated=? WHERE code=? AND v=?").bind(JSON.stringify(g), now, code, t.v)]);
+  if (!r[2].meta.changes) throw new Err(409, 'Der Tisch hat sich gerade geändert');
+  return { v: t.v + 1, updated: now, g };
+}
 async function act(env, u, code, b) {
   const t = await load(env, code), g = t.g, me = g.pl.findIndex(p => p.uid === u.id && !p.gone);
   if (b.act === 'join') {
     if (me >= 0) return view(t, u.id);
+    if (g.done) throw new Err(400, 'Die Partie ist vorbei. Beitreten geht, sobald am Tisch jemand „Nochmal“ tippt');
     if (g.started) throw new Err(400, 'Diese Partie läuft schon');
     if (g.pl.length >= E.MAXP) throw new Err(400, 'Der Tisch ist voll');
     g.pl.push(fresh({ name: u.name, uid: u.id }));
@@ -117,6 +131,7 @@ async function act(env, u, code, b) {
   if (me < 0) throw new Err(403, 'Du sitzt nicht an diesem Tisch');
   if (b.act === 'leave') { await leave(env, t, u); return { left: true }; }
   if (b.v !== t.v) throw new Err(409, 'Der Tisch hat sich gerade geändert');
+  if (b.act === 'again') { if (!g.done || g.arch) throw new Err(400, 'Diese Partie läuft noch'); return view(await again(env, t, u), u.id); }
   const host = () => { if (g.host !== u.id || g.started) throw new Err(403, 'Das kann nur, wer den Tisch eröffnet hat, und nur vor dem Start'); };
   const mine = () => { if (!g.started || g.done || g.turn !== me) throw new Err(400, 'Du bist gerade nicht dran'); };
   switch (b.act) {
