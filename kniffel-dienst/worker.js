@@ -13,6 +13,8 @@ const same = (a, b) => { let d = a.length ^ b.length; for (let i = 0; i < a.leng
 /* Das Handy schickt schon das Ergebnis von 600.000 PBKDF2-Runden, nie das Passwort. Hier kommt noch Salz und ein geheimer Schlüssel dazu. */
 const pwHash = (env, salt, key) => mac(env, 'pw|' + salt + '|' + key);
 const recHash = (env, id, code) => mac(env, 'rec|' + id + '|' + code.toLowerCase().replace(/[^a-z0-9]/g, ''));
+/* Tischpasswort: auch hier schickt das Handy nur einen daraus gerechneten Schlüssel */
+const tpHash = (env, code, key) => mac(env, 'tpw|' + code + '|' + key);
 const isKey = k => { if (typeof k !== 'string' || !HEX.test(k)) throw new Err(400, 'Ungültige Anfrage'); return k; };
 
 async function limit(env, k, max, ms) {
@@ -47,7 +49,22 @@ async function store(env, t) {
   if (!r.meta.changes) throw new Err(409, 'Der Tisch hat sich gerade geändert');
   t.v++; t.updated = now;
 }
-const view = (t, uid) => ({ v: t.v, updated: t.updated, me: t.g.pl.findIndex(p => p.uid === uid), g: { ...t.g, host: t.g.host === uid, pl: t.g.pl.map(({ uid: _, ...p }) => p) } });
+/* Adresse der Live-API: der Tischcode, bei Tischen mit Passwort dazu ein geheimer Teil, der sich mit dem Passwort ändert */
+const liveKey = async (env, g) => g.pw ? g.id + '-' + (await mac(env, 'live|' + g.id + '|' + g.pw)).slice(0, 16) : g.id;
+/* Kontonummern und Passwort-Prüfwert verlassen den Dienst nie. hostI ist der Platz des Admins. */
+const view = async (env, t, uid) => ({ v: t.v, updated: t.updated, me: t.g.pl.findIndex(p => p.uid === uid), live: await liveKey(env, t.g), g: { ...t.g, pw: !!t.g.pw, host: t.g.host === uid, hostI: t.g.pl.findIndex(p => p.uid === t.g.host), pl: t.g.pl.map(({ uid: _, ...p }) => p) } });
+/* Spielstand für Anzeigen wie Ulanzi/AWTRIX, aufgebaut wie bei Scheiss Paris */
+function live(t, key) {
+  const g = t.g, R = E.ranking(g), nm = r => g.pl[r.i].name, on = g.started && !g.done, Y = '#FFD21C', W = '#FFFFFF', G = '#34C759', O = '#FF3B30';
+  const at = g.pl[(g.turn + g.pl.length - 1) % g.pl.length], top = R.filter(r => r.rank === 1).map(nm), low = R.length > 1 && R.at(-1).rank > 1 ? R.filter(r => r.rank === R.at(-1).rank).map(nm) : [];
+  const frag = g.done ? [{ t: 'Vorbei! ', c: Y }, { t: top.join('/') + ' ', c: G }, { t: String(R[0].sum), c: W }, ...(low.length ? [{ t: '  ' + low.join('/') + ' ', c: O }, { t: 'zahlt', c: W }] : [])]
+    : on ? [{ t: 'R' + E.round(g) + ' ', c: Y }, ...R.flatMap(r => [{ t: nm(r) + ' ', c: r.i === g.turn ? Y : W }, { t: r.sum + '  ', c: r.rank === 1 ? G : W }])] : [{ t: 'Kniffel: ', c: Y }, { t: 'wartet auf den Start', c: W }];
+  return { spiel: 'kniffel', tisch: key, active: on, finished: g.done, round: g.started ? E.round(g) : 0, rounds: 13,
+    players: g.pl.map((p, i) => ({ name: p.name, punkte: R.find(r => r.i === i).sum, platz: R.find(r => r.i === i).rank, am_zug: on && i === g.turn, computer: !!p.bot })),
+    am_zug: on ? g.pl[g.turn].name : null, leader: g.started ? { name: top.join('/'), punkte: R[0].sum } : null,
+    last_move: g.started && at.last ? { name: at.name, feld: E.CATS[at.last.k], punkte: at.last.v } : null, winner: g.done ? top : null, loser: g.done ? low : null,
+    text: frag.map(f => f.t).join('').trim(), awtrix: { text: frag, repeat: 1 }, last_update: t.updated };
+}
 function playBot(g, level) {
   const p = g.turn;
   if (!g.dice) E.roll(g);
@@ -107,9 +124,9 @@ async function leave(env, t, u) {
 /* Nochmal am selben Tisch: Die beendete Partie zieht unter einem eigenen Code ins Archiv, der Tisch wartet wieder auf den Start.
    Alles in einer Transaktion und nur, wenn der Tisch noch auf Stand v ist, sonst entstünde bei zwei Tipps eine doppelte Partie. */
 async function again(env, t, u) {
-  const { last: _, ...old } = t.g, code = old.id, ac = rnd(5), now = Date.now(), pl = old.pl.filter(p => !p.gone && (p.uid || p.bot));
+  const { last: _, pw, ...old } = t.g, code = old.id, ac = rnd(5), now = Date.now(), pl = old.pl.filter(p => !p.gone && (p.uid || p.bot));
   const g = { ...E.newGame(code, [...pl.slice(1), pl[0]].map(({ name, uid, bot }) => uid ? { name, uid } : { name, bot }), old.opt),
-    host: pl.some(p => p.uid === old.host) ? old.host : u.id, started: false, last: E.ranking(old).map(r => ({ rank: r.rank, name: old.pl[r.i].name, sum: r.sum })) };
+    host: pl.some(p => p.uid === old.host) ? old.host : u.id, started: false, last: E.ranking(old).map(r => ({ rank: r.rank, name: old.pl[r.i].name, sum: r.sum })), ...(pw && { pw }) };
   const r = await env.DB.batch([
     env.DB.prepare("INSERT INTO tables(code,v,status,state,updated) SELECT ?,1,'done',?,updated FROM tables WHERE code=? AND v=?").bind(ac, JSON.stringify({ ...old, id: ac, arch: true }), code, t.v),
     env.DB.prepare('INSERT INTO seats(code,uid) SELECT ?1,uid FROM seats WHERE code=?2 AND EXISTS(SELECT 1 FROM tables WHERE code=?1)').bind(ac, code),
@@ -120,24 +137,35 @@ async function again(env, t, u) {
 async function act(env, u, code, b) {
   const t = await load(env, code), g = t.g, me = g.pl.findIndex(p => p.uid === u.id && !p.gone);
   if (b.act === 'join') {
-    if (me >= 0) return view(t, u.id);
+    if (me >= 0) return view(env, t, u.id);
     if (g.done) throw new Err(400, 'Die Partie ist vorbei. Beitreten geht, sobald am Tisch jemand „Nochmal“ tippt');
     if (g.started) throw new Err(400, 'Diese Partie läuft schon');
     if (g.pl.length >= E.MAXP) throw new Err(400, 'Der Tisch ist voll');
+    if (g.pw) {
+      if (!b.key) throw Object.assign(new Err(403, 'Dieser Tisch ist mit einem Passwort geschützt'), { pw: true });
+      await limit(env, 'tpw|' + code + '|' + u.id, 10, 9e5);
+      if (!same(await tpHash(env, code, isKey(b.key)), g.pw)) throw Object.assign(new Err(403, 'Das Passwort stimmt nicht'), { pw: true });
+    }
     g.pl.push(fresh({ name: u.name, uid: u.id }));
     await store(env, t); await seat(env, code, u.id).run();
-    return view(t, u.id);
+    return view(env, t, u.id);
   }
   if (me < 0) throw new Err(403, 'Du sitzt nicht an diesem Tisch');
   if (b.act === 'leave') { await leave(env, t, u); return { left: true }; }
   if (b.v !== t.v) throw new Err(409, 'Der Tisch hat sich gerade geändert');
-  if (b.act === 'again') { if (!g.done || g.arch) throw new Err(400, 'Diese Partie läuft noch'); return view(await again(env, t, u), u.id); }
-  const host = () => { if (g.host !== u.id || g.started) throw new Err(403, 'Das kann nur, wer den Tisch eröffnet hat, und nur vor dem Start'); };
+  if (b.act === 'again') { if (!g.done || g.arch) throw new Err(400, 'Diese Partie läuft noch'); return view(env, await again(env, t, u), u.id); }
+  const admin = () => { if (g.host !== u.id) throw new Err(403, 'Das kann nur der Admin des Tisches'); };
+  const host = () => { admin(); if (g.started) throw new Err(400, 'Das geht nur vor dem Start'); };
   const mine = () => { if (!g.started || g.done || g.turn !== me) throw new Err(400, 'Du bist gerade nicht dran'); };
   switch (b.act) {
     case 'bot': host(); if (g.pl.length >= E.MAXP) throw new Err(400, 'Der Tisch ist voll'); { const tmp = [...g.pl]; addBot(tmp, b.level); g.pl.push(fresh(tmp.at(-1))); } break;
-    case 'kick': { host(); const p = g.pl[b.i]; if (!p || p.uid === u.id) throw new Err(400, 'Das geht nicht'); g.pl.splice(b.i, 1); if (p.uid) await env.DB.prepare('DELETE FROM seats WHERE code=? AND uid=?').bind(code, p.uid).run(); break; }
-    case 'start': host(); if (g.pl.length < 2) throw new Err(400, 'Es fehlt noch jemand am Tisch'); g.started = true; g.created = Date.now(); break;
+    case 'pw': admin(); if (g.arch) throw new Err(400, 'Das geht nicht'); if (b.key) g.pw = await tpHash(env, code, isKey(b.key)); else delete g.pw; break;
+    case 'admin': { admin(); const p = g.pl[b.i]; if (!p?.uid || p.gone) throw new Err(400, 'Das geht nicht'); g.host = p.uid; break; }
+    case 'kick': { admin(); const p = g.pl[b.i]; if (!p || p.uid === u.id || p.gone || g.done || g.started && !p.uid) throw new Err(400, 'Das geht nicht');
+      if (g.started) { p.bot = 2; p.gone = true; runBots(g); } else g.pl.splice(b.i, 1);
+      if (p.uid) await env.DB.prepare('DELETE FROM seats WHERE code=? AND uid=?').bind(code, p.uid).run(); break; }
+    /* Ab der zweiten Partie am Tisch darf jeder starten, wie bei Scheiss Paris */
+    case 'start': if (!g.last) host(); else if (g.started) throw new Err(400, 'Diese Partie läuft schon'); if (g.pl.length < 2) throw new Err(400, 'Es fehlt noch jemand am Tisch'); g.started = true; g.created = Date.now(); break;
     case 'roll': mine(); if (g.opt.dice !== 'app') throw new Err(400, 'Hier wird mit echten Würfeln gespielt');
       if (!Array.isArray(b.hold) || new Set(b.hold).size !== b.hold.length || !b.hold.every(x => Number.isInteger(x) && x >= 0 && x < 5)) throw new Err(400, 'Ungültige Anfrage');
       E.roll(g, b.hold); break;
@@ -147,7 +175,7 @@ async function act(env, u, code, b) {
   }
   await store(env, t);
   if (g.done) await rate(env, g);
-  return view(t, u.id);
+  return view(env, t, u.id);
 }
 
 /* ---------- Schnittstelle ---------- */
@@ -189,10 +217,12 @@ async function api(req, env, url) {
     const r = await env.DB.prepare('SELECT * FROM users WHERE games>0 ORDER BY elo DESC LIMIT 50').all();
     return { rows: r.results.map(pub) };
   }
+  const lk = !post && /^live\/(([a-z0-9]{5})(?:-[0-9a-f]{16})?)$/.exec(path);
+  if (lk) { const t = await load(env, lk[2]); if (!same(await liveKey(env, t.g), lk[1])) throw new Err(404, 'Diesen Tisch gibt es nicht'); return live(t, lk[1]); }
   const u = await auth(req, env);
   if (!post && path === 'me') {
     const r = await env.DB.prepare('SELECT t.v,t.updated,t.state FROM seats s JOIN tables t ON t.code=s.code WHERE s.uid=? ORDER BY t.updated DESC LIMIT 30').bind(u.id).all();
-    return { user: pub(u), tables: r.results.map(x => view({ v: x.v, updated: x.updated, g: JSON.parse(x.state) }, u.id)) };
+    return { user: pub(u), tables: await Promise.all(r.results.map(x => view(env, { v: x.v, updated: x.updated, g: JSON.parse(x.state) }, u.id))) };
   }
   if (post && path === 'logout') { await env.DB.prepare('DELETE FROM sessions WHERE th=?').bind(u.th).run(); return {}; }
   if (post && path === 'delete') {
@@ -207,13 +237,13 @@ async function api(req, env, url) {
     await env.DB.batch(['DELETE FROM sessions WHERE uid=?', 'DELETE FROM seats WHERE uid=?', 'DELETE FROM users WHERE id=?'].map(q => env.DB.prepare(q).bind(u.id)));
     return {};
   }
-  if (post && path === 'table') return view(await create(env, u, b.opt, b.bots), u.id);
+  if (post && path === 'table') return view(env, await create(env, u, b.opt, b.bots), u.id);
   const m = /^table\/([a-z0-9]{5})$/.exec(path);
   if (m && post) { if (b.act === 'join') await limit(env, 'join|' + u.id, 60, 36e5); return act(env, u, m[1], b); }
   if (m) {
     const t = await load(env, m[1]);
     if (!t.g.pl.some(p => p.uid === u.id && !p.gone)) throw new Err(403, 'Du sitzt nicht an diesem Tisch');
-    return +url.searchParams.get('v') === t.v ? { v: t.v } : view(t, u.id);
+    return +url.searchParams.get('v') === t.v ? { v: t.v } : view(env, t, u.id);
   }
   throw new Err(404, 'Nicht gefunden');
 }
@@ -235,7 +265,7 @@ export default {
     if (url.pathname.startsWith('/api/')) {
       const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...HEAD, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
       try { return J(await api(req, env, url)); }
-      catch (e) { if (!e.status) console.error(e.stack); return J({ error: e.status || !/D1|SQL/i.test(e.message) && e.constructor === Error ? e.message : 'Da ist etwas schiefgelaufen' }, e.status || (e.constructor === Error && !/D1|SQL/i.test(e.message) ? 400 : 500)); }
+      catch (e) { if (!e.status) console.error(e.stack); return J({ error: e.status || !/D1|SQL/i.test(e.message) && e.constructor === Error ? e.message : 'Da ist etwas schiefgelaufen', ...(e.pw && { pw: true }) }, e.status || (e.constructor === Error && !/D1|SQL/i.test(e.message) ? 400 : 500)); }
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('', { status: 405 });
     if (url.pathname === '/f.css' || url.pathname.startsWith('/f/')) return font(url);
