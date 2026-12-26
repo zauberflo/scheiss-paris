@@ -1,4 +1,4 @@
-/* Online-Tische für „Paris spielen“. Gemischt und gespielt wird hier, jedes Handy sieht nur die eigenen Karten. */
+/* Online-Tische für „Scheiss Paris spielen“. Gemischt und gespielt wird hier, jedes Handy sieht nur die eigenen Karten. */
 import * as E from '../spielen/engine.js';
 
 const DAY = 864e5, SKIP = 45e3, NAME = /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,15}$/u, CODE = /^[a-z0-9]{5}$/;

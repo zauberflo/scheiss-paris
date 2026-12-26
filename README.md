@@ -8,7 +8,7 @@ Läuft im Handy-Browser, lässt sich auf den Home-Bildschirm legen und funktioni
 Ein Tipp auf den Titel oben links öffnet die Spielauswahl (`spiele.js`). Die App startet mit dem zuletzt gespielten Spiel.
 
 - **Scheiss Paris!** liegt in `index.html`.
-- **Paris spielen!** liegt im Ordner `spielen/`: Scheiss Paris mit Karten in der App, 2 bis 6 Spieler. Allein gegen Computer in drei Stärken
+- **Scheiss Paris spielen!** liegt im Ordner `spielen/`: Scheiss Paris mit Karten in der App, 2 bis 6 Spieler. Allein gegen Computer in drei Stärken
   (ganz ohne Dienst) oder mit Freunden, jeder am eigenen Handy. Die Regeln stehen in `engine.js`, die selbst gezeichneten Karten in `karten.js`.
   Online-Tische laufen über den Cloudflare-Worker `paris-spielen` unter `/api/paris/`, Quelltext in [`spielen-dienst/`](spielen-dienst/README.md).
   Die Partien dort zählen nicht in der Bestenliste der Strichliste.
@@ -141,7 +141,7 @@ Sie zählen zum Spielstand und können die Partie beenden, ändern aber die Elo-
 
 ## Updates
 
-Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v30'` hochzählen,
+Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v31'` hochzählen,
 damit die Handys die neue Version laden.
 
 Neues Icon: Den Icon-Dateien neue Namen geben (z. B. `-v3`) und überall eintragen, auch im Manifest.

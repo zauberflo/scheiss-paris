@@ -1,5 +1,5 @@
 {
-  // Cloudflare-Einstellungen des Dienstes für Online-Tische von „Paris spielen“
+  // Cloudflare-Einstellungen des Dienstes für Online-Tische von „Scheiss Paris spielen“
   "name": "paris-spielen",
   "main": "dist/worker.js",
   "compatibility_date": "2026-01-01",

@@ -114,3 +114,4 @@ svg.sk{width:19px;height:21px;fill:#e2b277}
 @media (min-width:800px) and (min-height:561px){.table{--cw:clamp(60px,min(10vw,12dvh),110px)}.hand+.hand{margin-top:calc(var(--cw)*-.5)}}
 @media (min-width:640px){.setup{padding-left:max(18px,calc((100% - 900px)/2));padding-right:max(18px,calc((100% - 900px)/2))}.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:359px){header h1{font-size:17px}header{gap:8px}}
