@@ -1,7 +1,7 @@
 {
   "name": "Scheiss Paris!",
   "short_name": "Scheiss Paris",
-  "description": "Strichliste für Scheiss Paris! – Striche, Säcke, Partien und Bestenliste.",
+  "description": "Spielesammlung: Strichliste für Scheiss Paris! und Kniffel mit Würfeln, Computergegnern und Online-Tischen.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

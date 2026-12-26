@@ -1,7 +1,8 @@
 // Offline-Cache. Nach Änderungen an der App die Versionsnummer erhöhen.
-const C = 'scheiss-paris-v21';
+const C = 'scheiss-paris-v22';
 const FILES = ['./', 'index.html', 'config.js', 'qrcode.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png',
-  'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon-32.png'];
+  'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon-32.png', 'spiele.js',
+  'kniffel/', 'kniffel/index.html', 'kniffel/style.css', 'kniffel/app.js', 'kniffel/engine.js', 'kniffel/icon.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -14,6 +15,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   // Datenbank und Anmeldung nie zwischenspeichern (kümmert sich Firebase selbst drum).
   if (/(firestore|identitytoolkit|securetoken)\.googleapis\.com$|\.firebasedatabase\.app$|\.firebaseio\.com$/.test(new URL(e.request.url).hostname)) return;
+  // Online-Dienst von Kniffel ebenso wenig.
+  if (new URL(e.request.url).pathname.startsWith('/api/')) return;
   // Netz zuerst (damit Updates ankommen), sonst aus dem Cache – so läuft die App auch ohne Empfang.
   e.respondWith(
     fetch(e.request).then(r => {
