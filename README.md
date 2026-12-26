@@ -11,6 +11,7 @@ Ein Tipp auf den Titel oben links öffnet die Spielauswahl (`spiele.js`). Die Ap
 - **Scheiss Kniffel!** liegt im Ordner `kniffel/`. Partien an einem Handy laufen ganz ohne Dienst. Konten, Online-Tische und
   Online-Bestenliste kommen vom Cloudflare-Worker `kniffel` (derselbe wie auf kniffel.fglab.dev). Die App ruft ihn unter
   `/api/` auf. Dafür braucht es in Cloudflare die Worker-Route `scheiss-paris.fglab.dev/api/*` → `kniffel`.
+  Der Quelltext des Dienstes liegt in [`kniffel-dienst/`](kniffel-dienst/README.md).
 
 ## 1. Auf GitHub Pages veröffentlichen
 

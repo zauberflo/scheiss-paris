@@ -1,0 +1,22 @@
+{
+  // Cloudflare-Einstellungen des Dienstes. Das Geheimnis PEPPER steht nur bei Cloudflare und nie hier.
+  "name": "kniffel",
+  "main": "dist/worker.js",
+  "compatibility_date": "2026-01-01",
+  "no_bundle": true,
+  "find_additional_modules": true,
+  "rules": [
+    { "type": "ESModule", "globs": ["**/*.js"], "fallthrough": false },
+    { "type": "Text", "globs": ["**/*.txt", "**/*.html", "**/*.css", "**/*.svg", "**/*.b64"], "fallthrough": false }
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "kniffel.fglab.dev", "custom_domain": true },
+    { "pattern": "scheiss-paris.fglab.dev/api/*", "zone_name": "fglab.dev" }
+  ],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "kniffel", "database_id": "a1ea8e70-289d-4804-9fd5-1dc6be0a47c5" }
+  ],
+  "observability": { "enabled": true, "head_sampling_rate": 1 }
+}
