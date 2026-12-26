@@ -8,5 +8,5 @@
     "build": "node tools/build.mjs",
     "deploy": "npm run build && wrangler deploy"
   },
-  "devDependencies": { "miniflare": "4.20260730.0", "wrangler": "4.177.0" }
+  "devDependencies": { "esbuild": "0.28.2", "miniflare": "4.20260730.0", "wrangler": "4.177.0" }
 }

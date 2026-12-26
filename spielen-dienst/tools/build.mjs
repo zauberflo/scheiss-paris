@@ -1,6 +1,5 @@
-// Legt den Dienst und die Spielregeln aus ../spielen/ zusammen in dist/ ab.
-import fs from 'node:fs';
-const root = new URL('../', import.meta.url), dist = new URL('dist/', root);
-fs.rmSync(dist, { recursive: true, force: true }); fs.mkdirSync(dist);
-fs.copyFileSync(new URL('worker.js', root), new URL('worker.js', dist));
-fs.copyFileSync(new URL('../spielen/engine.js', root), new URL('engine.js', dist));
+// Packt den Dienst und die Spielregeln aus ../spielen/ in eine Datei: dist/worker.js
+import { buildSync } from 'esbuild'; import { createHash } from 'node:crypto'; import fs from 'node:fs';
+const f = p => new URL('../' + p, import.meta.url).pathname;
+buildSync({ entryPoints: [f('worker.js')], outfile: f('dist/worker.js'), bundle: true, format: 'esm', charset: 'utf8', minify: true, target: 'es2022' });
+console.log('SHA-256', createHash('sha256').update(fs.readFileSync(f('dist/worker.js'))).digest('hex'));

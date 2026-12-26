@@ -8,7 +8,7 @@ Online-Tische, an denen jeder am eigenen Handy spielt. Eigener Cloudflare-Worker
 - **Computer spielen Zug für Zug:** Ist ein Computer an der Reihe, führt die nächste Abfrage eines Handys den fälligen Zug aus.
 - **Aufräumen:** Tische verschwinden 30 Tage nach dem letzten Zug.
 
-Die Spielregeln stehen nur in `../spielen/engine.js`, der Build kopiert sie dazu.
+Die Spielregeln stehen nur in `../spielen/engine.js`, der Build packt sie dazu.
 
     npm install
     npm test          # Tests
