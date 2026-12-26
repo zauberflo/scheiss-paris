@@ -34,7 +34,11 @@ test('Ganze Partie zu dritt mit Computer: jeder sieht nur seine Karten', async (
   }
   a.ok(runden >= 4); a.ok(E.finished(E.standing(4, v.g.rounds)));
   a.equal((await call(c, { act: 'join', name: 'Neu' })).s, 400);
-  v = await call(c, { act: 'again', v: v.v }, T[1]); a.equal(v.s, 200, v.error); a.equal(v.g.started, false); a.equal((await call(c, { act: 'join', name: 'Neu' })).s, 200);
+  v = await call(c, { act: 'again', v: v.v }, T[1]); a.equal(v.s, 200, v.error); a.equal(v.g.started, false);
+  /* Derselbe Tisch, dieselben Leute, der letzte Endstand bleibt sichtbar */
+  a.equal(v.g.id, code); a.deepEqual(v.g.pl.map(p => p.name).sort(), v.g.last.map(x => x.name).sort()); a.ok(E.finished(v.g.last.map(x => x.v))); a.ok(v.g.last.every((x, i, L) => !i || L[i - 1].v >= x.v));
+  a.equal((await call(c, { act: 'join', name: 'Neu' })).s, 200);
+  v = await call(c, null, T[0]); v = await call(c, { act: 'start', v: v.v }, T[0]); a.equal(v.s, 200, v.error); a.equal(v.g.rounds.length, 0); a.equal(v.g.d.swap.length, 0);
 });
 test('Ungültige Züge', async () => {
   const { c, T } = await tisch(['A', 'B']); let v = await call(c, { act: 'start', v: 2 }, T[0]); const k = v.g.d.turn, my = await call(c, null, T[k]);

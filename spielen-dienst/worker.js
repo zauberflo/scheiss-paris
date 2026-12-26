@@ -21,6 +21,7 @@ async function limit(env, k, max, ms) {
 
 /* ---------- Tische ----------
    g = {id, pl, started, rounds, d, done, due}. pl = {name, tok} für Menschen, {name, bot} für Computer.
+   last = Endstand der vorigen Partie an diesem Tisch [{name, v}], v wie E.standing.
    auto = der Computer spielt vorübergehend für den Menschen, gone = hat den Tisch verlassen. due = wann der nächste Schritt von selbst fällig ist. */
 async function load(env, code) {
   const r = CODE.test(code) && await env.DB.prepare('SELECT * FROM tables WHERE code=?').bind(code).first();
@@ -109,7 +110,7 @@ async function act(env, t, me, b) {
     case 'back': delete p.auto; break;
     case 'next': if (!g.started || !d.over || g.done) throw new Err(400, 'Die Runde läuft noch'); newRound(g); break;
     /* Nochmal: alle, die noch da sind, warten wieder am selben Tisch */
-    case 'again': if (!g.done) throw new Err(400, 'Die Partie läuft noch'); g.pl = g.pl.filter(x => !x.gone); g.pl.forEach(x => delete x.auto); Object.assign(g, { started: false, done: false, rounds: [], d: null }); break;
+    case 'again': if (!g.done) throw new Err(400, 'Die Partie läuft noch'); g.last = E.standing(g.pl.length, g.rounds).map((v, i) => ({ name: g.pl[i].name, v })).sort((x, y) => y.v - x.v); g.pl = g.pl.filter(x => !x.gone); g.pl.forEach(x => delete x.auto); Object.assign(g, { started: false, done: false, rounds: [], d: null }); break;
     default: throw new Err(400, 'Ungültige Anfrage');
   }
   await store(env, t);

@@ -8,10 +8,10 @@ let tt; function toast(t) { const e = $('toast'); e.textContent = t; e.classList
 document.body.insertAdjacentHTML('afterbegin', sprite());
 
 /* S.bots = Stärke je Computergegner; S.g = laufende Partie allein {pl:[{name,bot}], rounds:[Reihenfolgen], d: Runde aus engine.js, done};
-   S.tables = Online-Tische dieses Handys {code, token, info} */
+   S.tables = Online-Tische dieses Handys {code, token, info, st} */
 const KEY = 'paris.spielen.v1', S = { mode: 'allein', name: '', bots: [2, 2], bilanz: { n: 0, w: 0, oa: 0 }, g: null, tables: [], ...read(KEY, {}) };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { toast('Speichern fehlgeschlagen!'); } };
-let sel = [], timer = 0, sure = false, busy = false, code = '';
+let sel = [], timer = 0, sure = false, busy = false, code = '', raeumen = false;   /* raeumen = „Tische entfernen“ ist offen */
 let O = null;   /* offener Online-Tisch: Antwort des Dienstes, dazu at = Zeitpunkt der Antwort */
 if (window.EINLADUNG) { code = window.EINLADUNG; S.mode = 'online'; history.replaceState(null, '', location.pathname); }
 
@@ -42,11 +42,12 @@ function vSetup() {
 }
 function vOnline() {
   const T = S.tables;
-  return '<div class="setup">' + FAN() + MODE() + '<div class="card"><h3><label for="name">Dein Name</label></h3><input id="name" value="' + esc(S.name) + '" placeholder="So sehen dich die anderen" maxlength="16" autocomplete="nickname">' +
+  return '<div class="setup">' + FAN() + MODE() + (T.length ? '<div class="card"><h3>Deine Tische</h3>' + T.map(t => { const c = t.code.toUpperCase(), i = '<b>' + c + '</b><span>' + esc(t.info) + (t.st ? '<small>' + esc(t.st) + '</small>' : '') + '</span>';
+      return raeumen ? '<div class="item">' + i + '<button class="ghost" data-weg="' + t.code + '" aria-label="Tisch ' + c + ' entfernen">' + (sure === t.code ? 'Wirklich?' : 'Entfernen') + '</button></div>' : '<button class="item" data-t="' + t.code + '">' + i + '</button>'; }).join('') +
+      (raeumen ? '<p class="hint">Läuft dort noch eine Partie, spielt der Computer für dich fertig.</p>' : '') + '<div class="btns"><button class="ghost" data-a="raeumen">' + (raeumen ? 'Fertig' : 'Tische entfernen') + '</button></div></div>' : '') + '<div class="card"><h3><label for="name">Dein Name</label></h3><input id="name" value="' + esc(S.name) + '" placeholder="So sehen dich die anderen" maxlength="16" autocomplete="nickname">' +
     '<h3><label for="code">Einem Tisch beitreten</label></h3><form class="row"><input id="code" value="' + esc(code) + '" placeholder="Tischcode" maxlength="5" autocapitalize="none" autocomplete="off" spellcheck="false"><button class="pri">Beitreten</button></form>' +
     '<div class="btns"><button class="sec" data-a="scan">QR-Code scannen</button></div>' +
-    '<h3>Oder selbst einen Tisch eröffnen</h3><button class="sec w" data-a="table">Neuen Tisch eröffnen</button><p class="hint">Jeder spielt am eigenen Handy, höchstens ' + E.MAXP + ' am Tisch. Computergegner könnt ihr dazusetzen.</p></div>' +
-    (T.length ? '<div class="card"><h3>Deine Tische</h3>' + T.map(t => '<button class="item" data-t="' + t.code + '"><b>' + t.code.toUpperCase() + '</b><span>' + esc(t.info) + '</span></button>').join('') + '</div>' : '') + REGELN + '</div>';
+    '<h3>Oder selbst einen Tisch eröffnen</h3><button class="sec w" data-a="table">Neuen Tisch eröffnen</button><p class="hint">Jeder spielt am eigenen Handy, höchstens ' + E.MAXP + ' am Tisch. Computergegner könnt ihr dazusetzen.</p></div>' + REGELN + '</div>';
 }
 function vLobby(g) {
   const host = O.host === me(), L = g.pl.map(p => host && p.bot || 0);
@@ -55,8 +56,9 @@ function vLobby(g) {
     '<div class="card"><h3>Am Tisch (' + g.pl.length + ' von ' + E.MAXP + ')</h3>' + g.pl.map((p, i) => '<div class="platz"><b>' + nm(g, i) + '</b><span>' + (i === me() ? 'das bist du' : p.bot ? 'Computer, ' + E.BOTS[p.bot] : 'Mitspieler') + '</span>' + (host && i !== me() ? '<button class="ghost" data-kick="' + i + '" aria-label="' + nm(g, i) + ' vom Tisch nehmen">✕</button>' : '') + '</div>').join('') +
     (host ? (g.pl.length < E.MAXP ? '<div class="btns"><button class="sec" data-a="bot">Computer dazusetzen</button></div>' : '') + (L.some(Boolean) ? '<h3>Wie stark spielen sie?</h3>' + botRows(L, 'o', g.pl.map((_, i) => nm(g, i))) : '') +
       '<div class="btns"><button class="pri" data-a="ostart"' + (g.pl.length < 2 ? ' disabled' : '') + '>Partie starten</button></div>' + (g.pl.length < 2 ? '<p class="hint">Es fehlt noch jemand am Tisch.</p>' : '')
-      : '<p class="hint">' + nm(g, O.host) + ' startet die Partie.</p>') + '</div></div><div class="btns"><button class="sec" data-a="zurueck">Zur Übersicht</button><button class="sec" data-a="' + (sure ? 'raus' : 'sure') + '">' + (sure ? 'Wirklich verlassen?' : 'Tisch verlassen') + '</button></div></div>';
+      : '<p class="hint">' + nm(g, O.host) + ' startet die Partie.</p>') + '</div></div><div class="btns"><button class="sec" data-a="zurueck">Zur Übersicht</button><button class="sec" data-a="' + (sure ? 'raus' : 'sure') + '">' + (sure ? 'Wirklich verlassen?' : 'Tisch verlassen') + '</button></div>' + letzte(g) + '</div>';
 }
+const letzte = g => g.last ? '<div class="card"><h3>Letzte Partie</h3>' + g.last.map(x => '<div class="platz"><b>' + esc(x.name) + '</b><span></span>' + bal(x.v) + '</div>').join('') + '</div>' : '';
 const REGELN = '<div class="card"><h3>So geht es</h3><ul><li>Alle 36 Karten werden verteilt. In der ersten Runde beginnt, wer den Weli hat. Zu fünft legt er ihn weg, damit alle gleich viele haben.</li><li>Du spielst eine Karte oder mehrere gleiche aus, etwa drei Sechser.</li><li>Wer geben will, braucht gleich viele gleiche Karten, die höher sind, also mindestens drei Siebner.</li><li>Reihenfolge: 6, 7, 8, 9, 10, Unter, Ober, König, Ass.</li><li>Passen geht immer. Kommst du nochmal dran, darfst du wieder geben.</li><li>Passen alle anderen, spielst du neu aus. Stiche zählen nichts.</li><li>Wer zuerst keine Karten mehr hat, gewinnt die Runde: 2 Striche. Der Zweite bekommt 1 Strich, das Arschloch 1 Sack, das Oberarschloch 2 Säcke. Alle anderen sind gschloffa. Zu zweit und zu dritt gibt es nur Erster und Oberarschloch.</li><li>Vor der nächsten Runde gibt der Letzte dem Ersten seine zwei besten Karten und bekommt dessen zwei schlechteste. Ab vier Spielern tauschen auch der Zweitletzte und der Zweite je eine Karte. Dann beginnt das Oberarschloch.</li><li>Striche und Säcke heben sich auf. Schluss ist, wenn jemand ' + E.LIMIT + ' Striche oder ' + E.LIMIT + ' Säcke hat.</li></ul></div>';
 
 const said = (g, p) => { const a = g.d.act[p], o = g.d.out.indexOf(p); return g.pl[p].gone && !a && o < 0 ? 'ist weg' : a === 'passt' ? 'passt' : a ? (a.length > 1 ? a.length + ' ' : '') + E.rankName(E.rank(a[0]), a.length) : o >= 0 ? 'ist raus' : ''; };
@@ -119,9 +121,9 @@ function vBlatt(g) {
     (g.done ? '<p>' + (hi >= E.LIMIT ? 'Gewonnen: <b>' + L(hi) + '</b>. ' : '') + (lo <= -E.LIMIT ? 'Oberarschloch der Partie: <b>' + L(lo) + '</b>.' : '') + '</p>' : '') +
     '<ul class="board">' + order.map((p, i) => { const a = E.award(n, i + 1), v = B[p]; return '<li><span class="n">' + (over ? i + 1 + '. ' : '') + nm(g, p) + (over ? '<span class="tag t-' + a.k + '">' + a.l + '</span>' : '') + '</span><span class="v">' + bal(v) + '</span><span class="marks">' + (marks(T[p].t, T[p].s) || '<span class="leise">noch nichts</span>') + (T[p].t && !v ? '<span class="leise">ausgeglichen</span>' : '') + '</span></li>'; }).join('') + (T.some(x => x.t && x.s) ? '<li class="legende">' + sack(true) + ' Sack durch Strich aufgehoben</li>' : '') + '</ul>' +
     '<p class="hint">Striche und Säcke heben sich auf. Schluss ist bei ' + E.LIMIT + '.</p><div class="btns">' +
-    (g.done ? '<button class="sec" data-a="' + weg + '">' + (O ? 'Zur Übersicht' : 'Neue Einstellungen') + '</button><button class="pri" data-a="nochmal">Nochmal</button>'
+    (g.done ? (O ? '<button class="sec" data-a="' + (sure ? 'raus' : 'sure') + '">' + (sure ? 'Wirklich verlassen?' : 'Tisch verlassen') + '</button>' : '') + '<button class="sec" data-a="' + weg + '">' + (O ? 'Zur Übersicht' : 'Neue Einstellungen') + '</button><button class="pri" data-a="nochmal">Nochmal</button>'
     : (O && !over ? '<button class="sec" data-a="zurueck">Zur Übersicht</button>' : '') + '<button class="sec" data-a="' + (sure ? O ? 'raus' : 'ende' : 'sure') + '">' + (sure ? O ? 'Wirklich verlassen?' : 'Wirklich beenden?' : O ? 'Tisch verlassen' : 'Partie beenden') + '</button>' +
-      (over ? '<button class="pri" data-a="weiter">Nächste Runde</button>' : '<button class="pri" data-a="zu">Weiterspielen</button>')) + '</div>' + (O && sure ? '<p class="hint">Der Computer spielt dann für dich fertig.</p>' : '');
+      (over ? '<button class="pri" data-a="weiter">Nächste Runde</button>' : '<button class="pri" data-a="zu">Weiterspielen</button>')) + '</div>' + (O && g.done && !sure ? '<p class="hint">Der Tisch bleibt stehen. Mit „Nochmal“ spielt ihr in derselben Runde weiter.</p>' : O && sure && !g.done ? '<p class="hint">Der Computer spielt dann für dich fertig.</p>' : '');
 }
 /* Ändert nur, was sich geändert hat. Sonst liefe die Lege-Animation auch dann neu, wenn jemand bloß passt. */
 function angleichen(alt, neu) {
@@ -171,14 +173,26 @@ async function api(path, body, tok) {
   if (!r.ok) throw Object.assign(Error(j.error || 'Da ist etwas schiefgelaufen'), { status: r.status });
   return j;
 }
+const mit = (g, m) => g.pl.filter((_, i) => i !== m).map(p => p.name).join(', ') || 'noch niemand dabei';
+const status = (g, m) => g.done ? 'Partie vorbei' : !g.started ? 'wartet auf den Start' : g.d.over ? 'Runde vorbei' : g.d.sweep ? 'Partie läuft' : g.d.turn === m ? 'Du bist dran' : g.pl[g.d.turn].name + ' ist dran';
+/* Bringt „Deine Tische“ auf den neuesten Stand und nimmt Tische heraus, die es nicht mehr gibt */
+async function ladeTische() {
+  if (O || S.mode !== 'online' || !S.tables.length) return;
+  await Promise.all(S.tables.map(async ({ code: c, token: k }) => {
+    let r, tot; try { r = await api('table/' + c, null, k); } catch (e) { tot = e.status === 403 || e.status === 404; }
+    const t = S.tables.find(x => x.code === c); if (O || t?.token !== k) return;
+    if (tot) S.tables = S.tables.filter(x => x !== t); else if (r) Object.assign(t, { info: mit(r.g, r.me), st: status(r.g, r.me) });
+  }));
+  if (!O) { save(); if (S.mode === 'online') render(); }
+}
 function take(t) {
   const war = O;
   if (!t.g) { if (O?.v === t.v) Object.assign(O, { idle: t.idle, wait: t.wait, at: Date.now() }); return; }
   if (war?.g.id === t.g.id && t.v < war.v) return;
   O = { ...t, at: Date.now() };
-  const g = O.g, info = g.pl.filter((_, i) => i !== O.me).map(p => p.name).join(', ') || 'noch niemand dabei';
+  const g = O.g, info = mit(g, O.me);
   const alt = S.tables.find(x => x.code === g.id);
-  S.tables = [{ code: g.id, token: t.token || alt.token, info }, ...S.tables.filter(x => x !== alt)].slice(0, 12); save();
+  S.tables = [{ code: g.id, token: t.token || alt.token, info, st: status(g, O.me) }, ...S.tables.filter(x => x !== alt)].slice(0, 12); save();
   if (!g.started || !dran(g) || !sel.every(c => g.d.hands[O.me].includes(c)) || sel.length && !E.legal(g.d, sel)) sel = [];
   /* Neue Runde, die jemand anderer gestartet hat: Ergebnis schließen. Runde vorbei: kurz liegen lassen, dann zeigen. */
   if (blatt.open && war?.g.d?.over && !g.d?.over) blatt.close();
@@ -200,13 +214,13 @@ function poll(ms) {
     poll();
   }, ms ?? (O.wait != null ? Math.max(250, O.wait - (Date.now() - O.at)) + Math.random() * 250 : fehlt ? 3000 : O.g.done || O.g.d && dran(O.g) ? 4000 : O.g.started ? 1200 : 2000));
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(0); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(0); ladeTische(); } });
 function meinName() {
   const v = ($('name')?.value ?? S.name).trim();
   if (!v) { $('name')?.focus(); throw Error('Sag zuerst, wie du heißt'); }
   S.name = v; save(); return v;
 }
-const oeffne = c => run(async () => { O = null; try { take(await api('table/' + c, null, token(c))); } catch (e) { if (e.status === 403 || e.status === 404) weg(c); throw e; } main.scrollTop = 0; });
+const oeffne = c => run(async () => { O = null; raeumen = sure = false; try { take(await api('table/' + c, null, token(c))); } catch (e) { if (e.status === 403 || e.status === 404) weg(c); throw e; } main.scrollTop = 0; });
 const beitreten = c => { if (!/^[a-z0-9]{5}$/.test(c)) return toast('Der Tischcode hat 5 Zeichen'); code = c; if (token(c)) { code = ''; return oeffne(c); } run(async () => { take(await api('table/' + c, { act: 'join', name: meinName() })); code = ''; main.scrollTop = 0; }); };
 const link = () => location.origin + location.pathname + '#tisch=' + O.g.id;
 const einladung = () => 'Komm an meinen Scheiss-Paris-Tisch:\n' + link() + '\n\nOder in der App unter „Scheiss Paris spielen“ den Tischcode eingeben: ' + O.g.id.toUpperCase();
@@ -241,7 +255,8 @@ const ACT = {
   back() { move({ act: 'back' }); },
   qr: zeigeQR,
   copy() { navigator.clipboard.writeText(link()).then(() => toast('Link kopiert'), () => toast(link())); },
-  zurueck() { O = null; sure = false; clearTimeout(pt); if (blatt.open) blatt.close(); render(); main.scrollTop = 0; },
+  zurueck() { O = null; sure = false; clearTimeout(pt); if (blatt.open) blatt.close(); S.mode = 'online'; save(); render(); main.scrollTop = 0; ladeTische(); },
+  raeumen() { raeumen = !raeumen; sure = false; render(); },
   raus() { sure = false; const c = O.g.id; run(async () => { await api('table/' + c, { act: 'leave' }, token(c)); weg(c); }); }
 };
 /* Tipp auf eine Karte nimmt gleich alle nötigen gleichen dazu; einzelne lassen sich wieder abwählen */
@@ -258,19 +273,27 @@ document.addEventListener('click', e => {
   if (D.a) return ACT[D.a]();
   if (D.c) return pick(+D.c);
   if (D.t) return oeffne(D.t);
+  if (D.weg) {
+    if (sure !== D.weg) { sure = D.weg; return render(); }
+    sure = false;
+    return run(async () => {
+      try { await api('table/' + D.weg, { act: 'leave' }, token(D.weg)); } catch (e) { if (e.status !== 403 && e.status !== 404) throw e; }
+      S.tables = S.tables.filter(t => t.code !== D.weg); if (!S.tables.length) raeumen = false; save(); toast('Tisch entfernt');
+    });
+  }
   if (D.kick) return move({ act: 'kick', i: +D.kick });
   if (D.set) {
     const [k, v] = D.set.split(':');
     if (/^o\d/.test(k)) return move({ act: 'level', i: +k.slice(1), level: +v });
     if (k === 'mode') S.mode = v; else if (k === 'bots') S.bots = Array.from({ length: +v }, (_, i) => S.bots[i] || S.bots.at(-1) || 2); else S.bots[k.slice(1)] = +v;
-    save(); return render();
+    save(); render(); return k === 'mode' ? ladeTische() : undefined;
   }
   if (b.id === 'stand') showBlatt();
 });
 document.addEventListener('submit', e => { e.preventDefault(); beitreten($('code').value.trim().toLowerCase()); });
 document.addEventListener('change', e => { if (e.target.id === 'name') { S.name = e.target.value.trim(); save(); } });
 blatt.addEventListener('close', () => { sure = false; if (cur()) render(); });
-render(); tick();
+render(); tick(); if (!code) ladeTische();
 /* Einladung zu einem Tisch: Ist der Name schon bekannt, gleich hinsetzen */
 if (code && (S.name || token(code))) beitreten(code);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js').catch(() => {});
