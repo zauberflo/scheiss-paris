@@ -1,5 +1,5 @@
 import * as E from './engine.js';
-import { sprite, cardSvg, cardName, backSvg } from './karten.js';
+import { sprite, cardSvg, cardName, miniSvg, backSvg } from './karten.js';
 
 const $ = id => document.getElementById(id), main = document.querySelector('main'), blatt = $('blatt');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -65,9 +65,22 @@ const REGELN = '<div class="card"><h3>So geht es</h3><ul><li>Alle 36 Karten werd
 /* Nur noch Computer im Spiel: Dann darf der Rest der Runde in einem Zug fertig werden */
 const nurComputer = g => !g.d.over && g.pl.every((p, i) => p.bot || p.auto || !g.d.hands[i].length);
 const said = (g, p) => { const a = g.d.act[p], o = g.d.out.indexOf(p); return g.pl[p].gone && !a && o < 0 ? 'ist weg' : a === 'passt' ? 'passt' : a ? (a.length > 1 ? a.length + ' ' : '') + E.rankName(E.rank(a[0]), a.length) : o >= 0 ? 'ist raus' : ''; };
-function vOpp(g, p) {
-  const d = g.d, n = d.hands[p].length, o = d.out.indexOf(p);
-  return '<div class="opp' + (!d.over && !d.sweep && d.turn === p ? ' now' : '') + (o >= 0 ? ' gone' : '') + '"><b>' + nm(g, p) + '</b><span class="backs">' + (o >= 0 ? '<i>' + (o + 1) + '.</i>' : backSvg.repeat(Math.min(n, 4)) + '<i aria-label="' + n + (n === 1 ? ' Karte">' : ' Karten">') + n + '</i>') + '</span><span class="said">' + said(g, p) + '</span></div>';
+/* Plätze am Tisch, ich sitze unten. Gespielt wird wie beim Jassen gegen den Uhrzeigersinn, der Nächste sitzt also rechts von mir.
+   Je Gegnerzahl die Plätze der Reihe nach als [x, y] von 0 bis 1: erst für hohe, dann für breite Tische. */
+const PLATZ = {
+  1: [[[.5, 0]], [[.5, 0]]],
+  2: [[[1, .25], [0, .25]], [[.94, .2], [.06, .2]]],
+  3: [[[1, .5], [.5, 0], [0, .5]], [[1, .6], [.5, 0], [0, .6]]],
+  4: [[[1, .62], [.86, 0], [.14, 0], [0, .62]], [[1, .8], [.82, 0], [.18, 0], [0, .8]]],
+  5: [[[1, .76], [1, .27], [.5, 0], [0, .27], [0, .76]], [[1, .9], [.85, 0], [.5, 0], [.15, 0], [0, .9]]]
+};
+/* Wer nach dem jetzigen Zug gefragt wird */
+function danach(d) { if (d.over || d.sweep) return -1; let p = d.turn; do p = (p + 1) % d.hands.length; while (!d.hands[p].length && p !== d.turn); return p === d.turn ? -1 : p; }
+/* Was im laufenden Stich schon überboten wurde, das Neueste zuerst, also gleich neben den obersten Karten */
+const drunter = g => { const L = (g.d.stich || []).slice(0, -1).reverse(); return '<div class="stich">' + L.map(x => '<div role="img" aria-label="' + nm(g, x.p) + ': ' + legt(x.cards) + '"><span>' + x.cards.map(miniSvg).join('') + '</span><small>' + nm(g, x.p) + '</small></div>').join('') + '</div>'; };
+function vOpp(g, p, i, nxt) {
+  const d = g.d, n = d.hands[p].length, o = d.out.indexOf(p), now = !d.over && !d.sweep && d.turn === p, [a, b] = PLATZ[g.pl.length - 1].map(P => P[i]);
+  return '<div class="opp' + (now ? ' now' : nxt === p ? ' next' : '') + (o >= 0 ? ' gone' : '') + '" style="--x:' + a[0] + ';--y:' + a[1] + ';--bx:' + b[0] + ';--by:' + b[1] + '"><em>' + (now ? 'dran' : nxt === p ? 'danach' : '') + '</em><b>' + nm(g, p) + '</b><span class="backs">' + (o >= 0 ? '<i>' + (o + 1) + '.</i>' : backSvg.repeat(Math.min(n, 4)) + '<i aria-label="' + n + (n === 1 ? ' Karte">' : ' Karten">') + n + '</i>') + '</span><span class="said">' + said(g, p) + '</span></div>';
 }
 /* Hand sortiert nach Rang; ab zehn Karten zwei Reihen, geteilt zwischen zwei Rängen */
 function vHand(g) {
@@ -96,10 +109,12 @@ function vTable(g) {
     : my ? '<b>Du bist dran.</b> ' + (!d.top ? 'Spiel eine oder mehrere gleiche aus.' : E.moves(d).length ? (d.top.cards.length > 1 ? d.top.cards.length + ' gleiche, höher als ' : 'Höher als ') + E.rankName(E.rank(d.top.cards[0])) + '.' : 'Du kannst nicht geben.')
     : auto && t === m ? 'Der Computer spielt für dich.' : nm(g, t) + (g.pl[t].bot ? ' überlegt …' : g.pl[t].auto ? ': Der Computer springt ein …' : ' ist dran.');
   const can = my && sel.length && E.legal(d, sel), o = d.out.indexOf(m);
-  return '<div class="table"><div class="opps' + (opps.length > 4 ? ' many' : '') + '">' + opps.map(p => vOpp(g, p)).join('') + '</div>' +
-    '<div class="mid"><div class="mw">' + (d.top ? '<div class="pile' + (d.top.p === m ? ' mine' : '') + '" data-liegt="' + g.rounds.length + ':' + d.top.cards + '" role="img" aria-label="Auf dem Tisch: ' + legt(d.top.cards) + '">' + d.top.cards.map(cardSvg).join('') + '</div><div>' + satz(g, d.top.p, 'legst', 'legt') + ' ' + legt(d.top.cards) + '</div>' : '<div class="leer"></div>') + '<div class="msg" aria-live="polite">' + msg + '</div>' +
-    (O && wartet && idle() > SKIP ? '<button class="sec" data-a="skip">Computer für ' + nm(g, t) + ' spielen lassen</button>' : '') + '</div></div>' +
-    '<div class="me"><div class="mehd"><b>Deine Karten</b><span>' + (o >= 0 ? 'Du bist ' + (o + 1) + '.' : d.hands[m].length + (d.hands[m].length === 1 ? ' Karte' : ' Karten')) + '</span></div>' + vHand(g) +
+  const nxt = danach(d);
+  return '<div class="table"><div class="rund g' + (n - 1) + '"><div class="ring" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' + opps.map((p, i) => vOpp(g, p, i, nxt)).join('') +
+    '<div class="ich' + (dran(g) ? ' now' : nxt === m ? ' next' : '') + '" aria-hidden="true">Du</div>' +
+    '<div class="mitte' + (d.stich?.length > 1 ? ' voll' : '') + '" style="--k:' + (d.top?.cards.length || 1) + '">' + drunter(g) + (d.top ? '<div class="pile' + (d.top.p === m ? ' mine' : '') + '" data-liegt="' + g.rounds.length + ':' + d.top.cards + '" role="img" aria-label="Auf dem Tisch: ' + legt(d.top.cards) + '">' + d.top.cards.map(cardSvg).join('') + '</div><div class="wer">' + satz(g, d.top.p, 'legst', 'legt') + ' ' + legt(d.top.cards) + '</div>' : '<div class="leer"></div><div class="wer"></div>') + '</div></div>' +
+    '<div class="stat"><div class="msg" aria-live="polite">' + msg + '</div>' + (O && wartet && idle() > SKIP ? '<button class="sec" data-a="skip">Computer für ' + nm(g, t) + ' spielen lassen</button>' : '') + '</div>' +
+    '<div class="me"><div class="mehd"><b>Deine Karten</b><span>' + (o >= 0 ? 'Du bist ' + (o + 1) + '.' : (nxt === m ? 'Danach du, ' : '') + d.hands[m].length + (d.hands[m].length === 1 ? ' Karte' : ' Karten')) + '</span></div>' + vHand(g) +
     '<div class="act">' + (d.over ? '<button class="pri one" data-a="erg">' + (g.done ? 'Endergebnis' : 'Ergebnis') + ' ansehen</button>'
       : auto ? '<button class="pri one" data-a="back">Selbst weiterspielen</button>'
       : o >= 0 ? (O && !nurComputer(g) ? '' : '<button class="sec one" data-a="schnell">Runde schnell fertig spielen</button>')

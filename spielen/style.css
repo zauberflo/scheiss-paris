@@ -51,33 +51,57 @@ li{margin:4px 0}
 
 /* Tisch */
 .table{height:100%;display:flex;flex-direction:column;padding:8px 8px calc(10px + var(--b));color:#f6f0df;background-color:var(--felt);background-image:radial-gradient(#ffffff0a 1px,transparent 1.5px),radial-gradient(circle at 50% 35%,#17704b,#0f4d34 75%);background-size:5px 5px,100% 100%;--cw:clamp(44px,min(17.500vw,10.500dvh),96px)}
-.opps{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-.opp{flex:1 1 0;min-width:78px;max-width:170px;display:grid;justify-items:center;gap:2px;padding:6px 4px;border-radius:12px;background:#00000024;border:2px solid transparent;font-size:13px;line-height:1.25;text-align:center}
-.many .opp{flex-basis:22%;max-width:24%}
+/* Der Tisch mit den Plätzen. Er bekommt, was über der eigenen Hand frei bleibt, Plätze und Karten richten sich danach. */
+.rund{flex:1 1 0;min-height:0;position:relative;container-type:size}
+.rund>*{--sw:clamp(84px,26cqw,150px);--sh:74px;--oben:84px;--seite:calc(var(--sw) + 6px);--unten:28px}
+.g2>*{--oben:0px}.g1>*{--seite:0px}
+.ring{position:absolute;inset:44px calc(var(--sw)/2) 12px;border:2px solid #ffffff38;border-radius:min(110px,45cqh);background:#ffffff0b}
+/* Pfeile für die Spielrichtung */
+.ring i{position:absolute;width:9px;height:9px;border:solid #ffe08a;border-width:2.500px 2.500px 0 0;transform:rotate(45deg)}
+.ring i:nth-child(1){bottom:-6px;right:25%}.ring i:nth-child(2){bottom:-6px;left:25%}.ring i:nth-child(n+3){top:-6px;transform:rotate(-135deg)}.ring i:nth-child(3){right:27%}.ring i:nth-child(4){left:27%}
+.opp{position:absolute;width:var(--sw);height:var(--sh);left:calc(var(--x)*(100cqw - var(--sw)));top:calc(9px + var(--y)*(100cqh - var(--sh) - 9px));display:grid;justify-items:center;align-content:center;gap:1px;padding:4px;border-radius:12px;background:#0b3d29;border:2px solid #ffffff24;font-size:13px;line-height:1.25;text-align:center}
 .opp b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
-.opp.now{border-color:var(--gold);background:#00000045}
-.opp.gone{opacity:.72}
-.backs{display:flex;height:27px;align-items:center;padding-left:10px}
-.backs svg{width:17px;margin-left:-10px;flex:none}
+.opp em{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font:700 11px/16px Inter,system-ui,sans-serif;padding:0 7px;border-radius:8px;background:#f6f0df;color:#0f4d34}.opp em:empty{display:none}
+.opp.now{border-color:var(--gold);background:#07301f}.opp.now em{background:var(--gold);color:#1d1a14}
+.opp.next{border:2px dashed #f6f0df}
+.opp.gone{color:#b9c9bd}
+.ich{position:absolute;left:50%;bottom:0;transform:translateX(-50%);font:700 13px/20px Inter,system-ui,sans-serif;padding:0 14px;border:2px solid #ffffff38;border-radius:12px;background:#0b3d29}
+.ich.now{border-color:var(--gold);background:var(--gold);color:#1d1a14}.ich.next{border:2px dashed #f6f0df}
+.backs{display:flex;height:23px;align-items:center;padding-left:10px}
+.backs svg{width:14px;margin-left:-9px;flex:none}
 .backs i{font:400 17px/1 var(--slab);margin-left:5px}
-.said{min-height:17px;color:#ffe08a;font-weight:600}
-/* Die Mitte bekommt, was über der eigenen Hand frei bleibt. Die Karten dort richten sich nach diesem Platz, sonst verdecken sie die Schrift über der Hand. */
+.said{min-height:16px;color:#ffe08a;font-weight:600;white-space:nowrap}
+.mitte{position:absolute;inset:var(--oben) var(--seite) var(--unten);container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+/* Überbotene Karten des Stichs: über den obersten Karten, bei wenig Höhe links daneben. Es werden nur ganze Reihen gezeigt, die neueste zuerst. */
+.stich{display:none}.voll .stich{display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:4px 10px;overflow:hidden;max-width:100%;max-height:round(down,100cqh - 38px - var(--pw)*1.57,56px)}
+.stich>div{height:52px;max-width:100%;text-align:center}.stich span{display:flex;justify-content:center}.stich svg{width:24px;height:34px;flex:none}.stich svg+svg{margin-left:-5px}
+.stich small{display:block;font-size:11px;line-height:16px;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 auto}
+.wer{font-size:14px;line-height:20px;min-height:20px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stat{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;padding:6px 4px;text-align:center}
+@container (min-aspect-ratio:8/5){.rund>*{--sw:clamp(110px,19cqw,160px)}.opp{left:calc(var(--bx)*(100cqw - var(--sw)));top:calc(9px + var(--by)*(100cqh - var(--sh) - 9px))}.g2>*{--seite:calc(.06*(100cqw - var(--sw)) + var(--sw) + 6px)}.g4>*{--oben:0px;--seite:calc(.18*(100cqw - var(--sw)) + var(--sw) + 6px)}}
+/* Sehr niedrig (Handy quer): flache Plätze, die eigene Marke fällt weg */
+@container (min-aspect-ratio:8/5) and (max-height:230px){.rund>*{--sh:46px;--oben:58px;--unten:2px}.g1>*,.g2>*,.g4>*{--oben:0px}.g1 .opp{left:calc(100cqw - var(--sw));top:calc(9px + .3*(100cqh - 55px))}
+ .opp{grid-template-columns:auto auto;justify-content:center;gap:0 6px;padding:2px 4px}.opp b{grid-column:1/-1;font-size:14px;line-height:18px}.backs{height:18px}.backs svg{width:11px}.backs i{font-size:14px}.ich,.wer{display:none}.ring{inset:30px calc(var(--sw)/2) 4px}}
 .mid{flex:1 1 0;min-height:0;text-align:center;container-type:size}
-.mw{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;--text:76px}
-.mw:has(.sec){--text:128px}
-.pile{display:flex;justify-content:center;--pw:clamp(24px,(100cqh - var(--text))/1.57,min(var(--cw)*1.250,15dvh,23vw))}
+.pile{display:flex;justify-content:center}
+.mitte>*{--pw:clamp(24px,(100cqh - 28px)/1.57,min(var(--cw)*1.250,100cqw/(1 + .58*(var(--k) - 1))))}
+.voll>*{--pw:clamp(24px,(100cqh - 94px)/1.57,min(var(--cw)*1.250,100cqw/(1 + .58*(var(--k) - 1))))}
+@container (min-aspect-ratio:5/4){.mitte>*{--pw:clamp(24px,(100cqh - 28px)/1.57,min(var(--cw)*1.250,(100cqw - var(--platz,0px))/(1 + .58*(var(--k) - 1))))}
+ .voll .stich{position:absolute;right:calc(50% + var(--halb) + 10px);--halb:calc(var(--pw)*(.5 + .29*(var(--k) - 1)));left:0;top:50%;transform:translateY(-50%);flex-direction:row-reverse;justify-content:flex-start;max-height:round(down,100cqh + 4px,56px)}
+ .g4 .voll>*{--platz:88px}.g4 .voll .stich{right:calc(var(--halb)*2 + 8px)}.g4 .voll .pile,.g4 .voll .wer{align-self:flex-end}}
+@container (max-height:160px) and (min-aspect-ratio:5/4){.mitte .wer{display:none}}
+@container (max-height:120px) and (min-aspect-ratio:5/4){.mitte>*{--pw:clamp(24px,(100cqh - 4px)/1.57,min(var(--cw)*1.250,(100cqw - var(--platz,0px))/(1 + .58*(var(--k) - 1))))}}
 .pile svg{width:var(--pw);display:block;filter:drop-shadow(0 3px 5px #0005);animation:leg .22s ease-out}
 .pile svg+svg{margin-left:calc(var(--pw)*-.42)}
 @keyframes leg{from{transform:translateY(-18px) scale(1.080);opacity:0}}
 .pile.mine svg{animation-name:legm}@keyframes legm{from{transform:translateY(40px);opacity:0}}
-@container (max-height:165px) and (min-width:250px){.mw{display:grid;grid-template-columns:auto minmax(0,auto);align-content:center;gap:2px 14px;text-align:left}.mw .pile,.mw .leer{grid-row:1/span 3}.mw .pile{--pw:clamp(24px,(100cqh - 10px)/1.57,min(var(--cw)*1.250,18cqw))}.mw{font-size:14px;line-height:1.3}.mw .msg{font-size:14px;line-height:1.3}.mw .sec{justify-self:start;font-size:14px;line-height:1.2;padding:0 10px}}
 /* Kartentausch */
 .tw{height:100%;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:8px}.tausch h2{margin:0}
 .tw>div{display:grid;gap:4px}.tw>div>div:first-child{line-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tausch .pile{--pw:clamp(24px,(100cqh - 104px)/3.14,min(var(--cw)*1.250,23vw))}
 @container (min-aspect-ratio:13/10){.tw{grid-template-columns:repeat(2,minmax(0,1fr))}.tw h2{grid-column:1/-1}.tausch .pile{--pw:clamp(24px,(100cqh - 64px)/1.57,min(var(--cw)*1.400,18cqw))}}
 @container (min-aspect-ratio:13/10) and (max-height:150px){.tw h2{display:none}.tausch .pile{--pw:clamp(24px,(100cqh - 30px)/1.57,min(var(--cw)*1.250,18cqw))}}
-.leer{width:calc(var(--cw)*1.100);aspect-ratio:100/156;max-height:min(18dvh,100cqh - 40px);border:2px dashed #ffffff45;border-radius:10px}
+.leer{width:calc(var(--cw)*1.100);aspect-ratio:100/156;max-height:max(24px,100cqh - 28px);border:2px dashed #ffffff45;border-radius:10px}
 .msg{font-size:15px;min-height:23px;line-height:1.5}
 .msg b{color:#ffe08a}
 .me{flex:none}
@@ -120,10 +144,9 @@ svg.sk{width:19px;height:21px;fill:#e2b277}svg.sk.x{fill:#e2b27766}svg.sk .xs{st
 /* Breit, aber niedrig (Handy quer, Duo offen): Gegner links, Mitte rechts daneben, Hand darunter */
 @media (max-height:560px) and (min-width:560px){
  header{padding-top:calc(env(safe-area-inset-top) + 2px);padding-bottom:2px}header h1{font-size:18px}header img{width:26px;height:26px}
- .table{--cw:clamp(44px,min(9vw,17dvh),80px);display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);gap:0 10px;padding-top:4px}
- .opps{align-content:center}.many .opp{padding:2px 4px}.me{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:0 10px;align-items:end}.me .mehd{grid-column:1/-1;padding-bottom:0}.me .hands{grid-row:2}.act{grid-template-columns:1fr;margin:0;width:100%}.act .one{grid-column:auto}
- .hand{padding-top:12px}.leer{max-height:24dvh}
- .tausch .mid{grid-column:1/-1}}
+ .table{--cw:clamp(44px,min(9vw,17dvh),80px);padding-top:4px}.stat{padding:2px 4px}.msg{font-size:14px;line-height:1.3;min-height:18px}.stat .sec{min-height:34px;font-size:14px}
+ .me{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:0 10px;align-items:end}.me .mehd{grid-column:1/-1;padding-bottom:0}.me .hands{grid-row:2}.act{grid-template-columns:1fr;margin:0;width:100%}.act .one{grid-column:auto}
+ .hand{padding-top:12px}}
 @media (min-width:800px) and (min-height:561px){.table{--cw:clamp(60px,min(10vw,12dvh),110px)}.hand+.hand{margin-top:calc(var(--cw)*-.5)}}
 @media (min-width:640px){.setup{padding-left:max(18px,calc((100% - 900px)/2));padding-right:max(18px,calc((100% - 900px)/2))}.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start}}
 /* Endergebnis nebeneinander, wenn es breit, aber niedrig ist (Duo offen, Handy quer) */
