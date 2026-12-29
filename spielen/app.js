@@ -13,6 +13,7 @@ const KEY = 'paris.spielen.v1', S = { mode: 'allein', name: '', bots: [2, 2], bi
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { toast('Speichern fehlgeschlagen!'); } };
 let sel = [], timer = 0, sure = false, busy = false, code = '', raeumen = false, schluss = null;   /* schluss = Ende der vorigen Partie, wenn am Tisch schon jemand „Nochmal“ getippt hat; raeumen = „Tische entfernen“ ist offen */
 let ichWars = false;   /* ich selbst habe „Nochmal“ getippt */
+let ganzerStich = false;   /* im Blatt steht gerade der ganze Stich statt des Spielstands */
 let O = null;   /* offener Online-Tisch: Antwort des Dienstes, dazu at = Zeitpunkt der Antwort */
 if (window.EINLADUNG) { code = window.EINLADUNG; S.mode = 'online'; history.replaceState(null, '', location.pathname); }
 
@@ -112,7 +113,7 @@ function vTable(g) {
   const nxt = danach(d);
   return '<div class="table"><div class="rund g' + (n - 1) + '"><div class="ring" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' + opps.map((p, i) => vOpp(g, p, i, nxt)).join('') +
     '<div class="ich' + (dran(g) ? ' now' : nxt === m ? ' next' : '') + '" aria-hidden="true">Du</div>' +
-    '<div class="mitte' + (d.stich?.length > 1 ? ' voll' : '') + '" style="--k:' + (d.top?.cards.length || 1) + '">' + drunter(g) + (d.top ? '<div class="pile' + (d.top.p === m ? ' mine' : '') + '" data-liegt="' + g.rounds.length + ':' + d.top.cards + '" role="img" aria-label="Auf dem Tisch: ' + legt(d.top.cards) + '">' + d.top.cards.map(cardSvg).join('') + '</div><div class="wer">' + satz(g, d.top.p, 'legst', 'legt') + ' ' + legt(d.top.cards) + '</div>' : '<div class="leer"></div><div class="wer"></div>') + '</div></div>' +
+    '<div class="mitte' + (d.stich?.length > 1 ? ' voll' : '') + '" style="--k:' + (d.top?.cards.length || 1) + '">' + drunter(g) + (d.top ? '<div class="pile' + (d.top.p === m ? ' mine' : '') + '" data-liegt="' + g.rounds.length + ':' + d.top.cards + '" role="img" aria-label="Auf dem Tisch: ' + legt(d.top.cards) + '">' + d.top.cards.map(cardSvg).join('') + '</div><div class="wer">' + satz(g, d.top.p, 'legst', 'legt') + ' ' + legt(d.top.cards) + '</div>' : '<div class="leer"></div><div class="wer"></div>') + '<button class="lupe" data-a="stich" aria-label="Ganzen Stich groß zeigen"' + (d.top ? '' : ' hidden') + '></button></div></div>' +
     '<div class="stat"><div class="msg" aria-live="polite">' + msg + '</div>' + (O && wartet && idle() > SKIP ? '<button class="sec" data-a="skip">Computer für ' + nm(g, t) + ' spielen lassen</button>' : '') + '</div>' +
     '<div class="me"><div class="mehd"><b>Deine Karten</b><span>' + (o >= 0 ? 'Du bist ' + (o + 1) + '.' : (nxt === m ? 'Danach du, ' : '') + d.hands[m].length + (d.hands[m].length === 1 ? ' Karte' : ' Karten')) + '</span></div>' + vHand(g) +
     '<div class="act">' + (d.over ? '<button class="pri one" data-a="erg">' + (g.done ? 'Endergebnis' : 'Ergebnis') + ' ansehen</button>'
@@ -140,8 +141,14 @@ function vEnde(g, m) {
   return '<h2>Endergebnis</h2><div class="sieger">' + KRONE + '<b>' + S1.map(x => esc(x.name)).join(' und ') + '</b><span>' + (S1.length > 1 ? 'gewinnen' : S1[0].ich && !O && !schluss ? 'gewinnst' : 'gewinnt') + ' die Partie nach ' + g.rounds.length + ' Runden</span></div>' + endstand(L) +
     '<p class="hint">Letzte Runde: ' + last.map((p, i) => (i + 1) + '. ' + nm(g, p)).join(', ') + '</p>';
 }
+/* Alles, was im laufenden Stich gelegt wurde, der Reihe nach */
+function vStich(g) {
+  const L = g.d.stich?.length ? g.d.stich : [g.d.top];
+  return '<h2>Dieser Stich</h2><ol class="ganz">' + L.map((x, i) => '<li' + (i === L.length - 1 ? ' class="oben"' : '') + '><span><b>' + nm(g, x.p) + '</b><small>' + legt(x.cards) + (i === L.length - 1 ? ', liegt oben' : '') + '</small></span><span class="kk" role="img" aria-label="' + x.cards.map(cardName).join(', ') + '">' + x.cards.map(cardSvg).join('') + '</span></li>').join('') + '</ol><div class="btns"><button class="pri" data-a="zu">Zurück zum Spiel</button></div>';
+}
 function vBlatt(g) {
   if (schluss) return vEnde(schluss.g, schluss.me) + '<p class="hint">Am Tisch geht es schon weiter.</p><div class="btns"><button class="pri" data-a="zu">Zum Tisch</button></div>';
+  if (ganzerStich) return vStich(g);
   const n = g.pl.length, B = E.standing(n, g.rounds), T = summen(n, g.rounds), last = g.rounds.at(-1), over = g.d.over;
   const order = over ? last : [...B.keys()].sort((a, b) => B[b] - B[a]);
   const weg = O ? 'zurueck' : 'ende';
@@ -168,9 +175,10 @@ function render() {
   else main.innerHTML = tisch ? vTable(g) : O ? vLobby(g) : S.mode === 'online' ? vOnline() : vSetup();
   if (!tisch) { main.scrollTop = top; keep.forEach(([k, v]) => { if (v && $(k)) $(k).value = v; }); if (id && $(id)) $(id).focus({ preventScroll: true }); }
   if (foc) main.querySelector('[data-c="' + foc + '"]')?.focus({ preventScroll: true });
-  if (blatt.open) tisch || schluss ? blatt.innerHTML = vBlatt(g) : blatt.close();
+  if (ganzerStich && !schluss && !(tisch && g.d.top)) blatt.close();
+  else if (blatt.open) tisch || schluss ? blatt.innerHTML = vBlatt(g) : blatt.close();
 }
-function showBlatt() { sure = false; blatt.innerHTML = vBlatt(cur()); blatt.tabIndex = -1; if (!blatt.open) blatt.showModal(); blatt.focus(); }
+function showBlatt(stich) { sure = false; ganzerStich = stich === true; blatt.innerHTML = vBlatt(cur()); blatt.tabIndex = -1; if (!blatt.open) blatt.showModal(); blatt.focus(); blatt.scrollTop = 0; }
 
 /* ---------- Allein: ein Schritt nach dem anderen, damit man zusehen kann ---------- */
 function start(pl) { S.g = { pl, rounds: [], d: E.deal(pl.length), done: false }; S.seen = ''; sel = []; save(); render(); main.scrollTop = 0; tick(900); }
@@ -269,7 +277,8 @@ const ACT = {
   legen() { if (E.legal(cur().d, sel)) spiele([...sel]); },
   getauscht() { S.seen = runde(cur()); save(); render(); tick(); },
   schnell() { if (O) return move({ act: 'schnell' }); const g = S.g; clearTimeout(timer); while (!g.d.over) g.d.sweep ? E.clear(g.d) : put(E.botMove(g.d, g.pl[g.d.turn].bot, Math.random, 30, 40)); render(); showBlatt(); },
-  erg: showBlatt,
+  erg() { showBlatt(); },
+  stich() { showBlatt(true); },
   sure() { sure = true; render(); },
   zu() { blatt.close(); },
   weiter() { blatt.close(); if (O) return move({ act: 'next' }); S.g.d = E.deal(S.g.pl.length, Math.random, S.g.rounds.at(-1)); sel = []; save(); render(); tick(); },
@@ -320,7 +329,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('submit', e => { e.preventDefault(); beitreten($('code').value.trim().toLowerCase()); });
 document.addEventListener('change', e => { if (e.target.id === 'name') { S.name = e.target.value.trim(); save(); } });
-blatt.addEventListener('close', () => { sure = false; schluss = null; if (cur()) render(); });
+blatt.addEventListener('click', () => { if (ganzerStich && !schluss) blatt.close(); });
+blatt.addEventListener('close', () => { sure = ganzerStich = false; schluss = null; if (cur()) render(); });
 render(); tick(); if (!code) ladeTische();
 /* Einladung zu einem Tisch: Ist der Name schon bekannt, gleich hinsetzen */
 if (code && (S.name || token(code))) beitreten(code);
