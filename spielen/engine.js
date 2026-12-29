@@ -87,6 +87,11 @@ export function award(n, place) {
   return { s: 0, t: 0, k: 'g', l: 'gschloffa' };
 }
 /* Stand je Spieler: positiv = Striche, negativ = Säcke */
+/* Titel am Ende der Partie aus den Ständen: die Letzten Oberarschloch, davor ab vier Spielern das Arschloch. Teilen sich mehrere den letzten Platz, gibt es kein Arschloch. */
+export function titel(B) {
+  const hi = Math.max(...B), lo = Math.min(...B), einer = B.filter(v => v === lo).length === 1, vor = Math.min(...B.filter(v => v !== lo));
+  return B.map(v => v === hi ? 'w' : v === lo ? 'oa' : B.length >= 4 && einer && v === vor ? 'a' : '');
+}
 export const standing = (n, rounds) => { const B = Array(n).fill(0); for (const o of rounds) o.forEach((p, i) => { const a = award(n, i + 1); B[p] += a.t - a.s; }); return B; };
 export const finished = B => B.some(v => Math.abs(v) >= LIMIT);
 

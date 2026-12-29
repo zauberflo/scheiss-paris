@@ -78,3 +78,11 @@ test('Der starke Computer schaut nicht in fremde Karten', () => {
     a.deepEqual(E.botMove(d, 3, rng(5), 10, 1e9), E.botMove(x, 3, rng(5), 10, 1e9));
   }
 });
+test('Titel am Ende: Vorletzter ist Arschloch, ab vier Spielern', () => {
+  a.deepEqual(E.titel([10, 3, -2, -2, -3, -6]), ['w', '', '', '', 'a', 'oa']);
+  a.deepEqual(E.titel([10, -2, -2, -6]), ['w', 'a', 'a', 'oa']);
+  a.deepEqual(E.titel([10, 1, -5, -5]), ['w', '', 'oa', 'oa']);
+  a.deepEqual(E.titel([4, 4, 4, -12]), ['w', 'w', 'w', 'oa']);
+  a.deepEqual(E.titel([10, 0, -10]), ['w', '', 'oa']);
+  a.deepEqual(E.titel([10, -10]), ['w', 'oa']);
+});
