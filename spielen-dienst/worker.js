@@ -3,7 +3,7 @@ import * as E from '../spielen/engine.js';
 
 const DAY = 864e5, SKIP = 45e3, NAME = /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,15}$/u, CODE = /^[a-z0-9]{5}$/;
 /* So lange bleibt ein Zug des Computers oder ein fertiger Stich liegen, damit alle zusehen können */
-const PAUSE = { bot: 1100, stich: 1700, tausch: 5000, rest: 500 };
+const PAUSE = { bot: 1100, stich: 2400, tausch: 5000, rest: 500 };
 /* Weniger Durchläufe als am Handy, weil Cloudflare die Rechenzeit je Abfrage begrenzt */
 const DURCHLAEUFE = 20;
 const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';

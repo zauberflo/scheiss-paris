@@ -11,6 +11,8 @@ document.body.insertAdjacentHTML('afterbegin', sprite());
    S.tables = Online-Tische dieses Handys {code, token, info, st} */
 const KEY = 'paris.spielen.v1', S = { mode: 'allein', name: '', bots: [2, 2], bilanz: { n: 0, w: 0, oa: 0 }, g: null, tables: [], ...read(KEY, {}) };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { toast('Speichern fehlgeschlagen!'); } };
+/* So lange bleiben die Karten nach einem Stich oder am Ende der Runde liegen */
+const LIEGEN = 2000;
 let sel = [], timer = 0, sure = false, busy = false, code = '', raeumen = false, schluss = null;   /* schluss = Ende der vorigen Partie, wenn am Tisch schon jemand „Nochmal“ getippt hat; raeumen = „Tische entfernen“ ist offen */
 let ichWars = false;   /* ich selbst habe „Nochmal“ getippt */
 let ganzerStich = false;   /* im Blatt steht gerade der ganze Stich statt des Spielstands */
@@ -77,6 +79,28 @@ const PLATZ = {
 };
 /* Wer nach dem jetzigen Zug gefragt wird */
 function danach(d) { if (d.over || d.sweep) return -1; let p = d.turn; do p = (p + 1) % d.hands.length; while (!d.hands[p].length && p !== d.turn); return p === d.turn ? -1 : p; }
+/* Aus dieser Richtung gleiten die Karten in die Mitte: vom Platz dessen, der sie legt */
+function woher(g) {
+  if (!g.d.top || g.d.top.p === me()) return '--fx:0px;--fy:80px';
+  const n = g.pl.length, [x, y] = PLATZ[n - 1][0][(g.d.top.p - me() - 1 + n) % n];
+  return '--fx:' + Math.round((x - .5) * 140) + 'px;--fy:' + Math.round((y - .5) * 110) + 'px';
+}
+/* Der abgeräumte Stich gleitet zu dem, der ihn gemacht hat. Kopien der Karten fliegen über dem Tisch, darunter geht es schon weiter. */
+let lag = null;   /* was beim letzten Zeichnen lag: {id, p} */
+const stichId = g => g.d.top && runde(g) + '|' + (g.d.stich?.[0] || g.d.top).cards;
+function abraeumen(g) {
+  const alt = lag, id = stichId(g), main1 = main.querySelector('.rund'); lag = id ? { id, p: g.d.top.p, r: runde(g) } : null;
+  if (!alt || alt.id === id || alt.r !== runde(g) || !main1 || document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const n = g.pl.length, ziel = alt.p === me() ? main.querySelector('.mehd') : main1.querySelectorAll('.opp')[(alt.p - me() - 1 + n) % n], z = ziel.getBoundingClientRect(), box = document.createElement('div');
+  box.className = 'flug'; box.setAttribute('aria-hidden', 'true');
+  const rahmen = main1.querySelector('.stich').getBoundingClientRect();
+  for (const s of main1.querySelectorAll('.stich svg,.pile svg')) {
+    const r = s.getBoundingClientRect(); if (!r.width || s.closest('.stich') && (r.top < rahmen.top - 1 || r.left < rahmen.left - 1 || r.bottom > rahmen.bottom + 1)) continue;
+    const c = s.cloneNode(true); c.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px'; box.append(c);
+    c.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .55 }, { transform: 'translate(' + (z.left + z.width / 2 - r.left - r.width / 2) + 'px,' + (z.top + z.height / 2 - r.top - r.height / 2) + 'px) scale(.3)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' });
+  }
+  document.body.append(box); setTimeout(() => box.remove(), 540);
+}
 /* Was im laufenden Stich schon überboten wurde, das Neueste zuerst, also gleich neben den obersten Karten */
 const drunter = g => { const L = (g.d.stich || []).slice(0, -1).reverse(); return '<div class="stich">' + L.map(x => '<div role="img" aria-label="' + nm(g, x.p) + ': ' + legt(x.cards) + '"><span>' + x.cards.map(miniSvg).join('') + '</span><small>' + nm(g, x.p) + '</small></div>').join('') + '</div>'; };
 function vOpp(g, p, i, nxt) {
@@ -113,7 +137,7 @@ function vTable(g) {
   const nxt = danach(d);
   return '<div class="table"><div class="rund g' + (n - 1) + '"><div class="ring" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' + opps.map((p, i) => vOpp(g, p, i, nxt)).join('') +
     '<div class="ich' + (dran(g) ? ' now' : nxt === m ? ' next' : '') + '" aria-hidden="true">Du</div>' +
-    '<div class="mitte' + (d.stich?.length > 1 ? ' voll' : '') + '" style="--k:' + (d.top?.cards.length || 1) + '">' + drunter(g) + (d.top ? '<div class="pile' + (d.top.p === m ? ' mine' : '') + '" data-liegt="' + g.rounds.length + ':' + d.top.cards + '" role="img" aria-label="Auf dem Tisch: ' + legt(d.top.cards) + '">' + d.top.cards.map(cardSvg).join('') + '</div><div class="wer">' + satz(g, d.top.p, 'legst', 'legt') + ' ' + legt(d.top.cards) + '</div>' : '<div class="leer"></div><div class="wer"></div>') + '<button class="lupe" data-a="stich" aria-label="Ganzen Stich groß zeigen"' + (d.top ? '' : ' hidden') + '></button></div></div>' +
+    '<div class="mitte' + (d.stich?.length > 1 ? ' voll' : '') + '" style="--k:' + (d.top?.cards.length || 1) + ';' + woher(g) + '">' + drunter(g) + (d.top ? '<div class="pile" data-liegt="' + g.rounds.length + ':' + d.top.cards + '" role="img" aria-label="Auf dem Tisch: ' + legt(d.top.cards) + '">' + d.top.cards.map(cardSvg).join('') + '</div><div class="wer">' + satz(g, d.top.p, 'legst', 'legt') + ' ' + legt(d.top.cards) + '</div>' : '<div class="leer"></div><div class="wer"></div>') + '<button class="lupe" data-a="stich" aria-label="Ganzen Stich groß zeigen"' + (d.top ? '' : ' hidden') + '></button></div></div>' +
     '<div class="stat"><div class="msg" aria-live="polite">' + msg + '</div>' + (O && wartet && idle() > SKIP ? '<button class="sec" data-a="skip">Computer für ' + nm(g, t) + ' spielen lassen</button>' : '') + '</div>' +
     '<div class="me"><div class="mehd"><b>Deine Karten</b><span>' + (o >= 0 ? 'Du bist ' + (o + 1) + '.' : (nxt === m ? 'Danach du, ' : '') + d.hands[m].length + (d.hands[m].length === 1 ? ' Karte' : ' Karten')) + '</span></div>' + vHand(g) +
     '<div class="act">' + (d.over ? '<button class="pri one" data-a="erg">' + (g.done ? 'Endergebnis' : 'Ergebnis') + ' ansehen</button>'
@@ -171,6 +195,7 @@ function angleichen(alt, neu) {
 function render() {
   const g = cur(), foc = document.activeElement?.dataset?.c, id = document.activeElement?.id, keep = ['name', 'code'].map(k => [k, $(k)?.value]), top = main.scrollTop, tisch = g && (!O || g.started);
   $('stand').hidden = !tisch;
+  if (tisch) abraeumen(g); else lag = null;
   if (tisch && main.querySelector('.table')) { const t = document.createElement('template'); t.innerHTML = vTable(g); angleichen(main.firstElementChild, t.content.firstElementChild); }
   else main.innerHTML = tisch ? vTable(g) : O ? vLobby(g) : S.mode === 'online' ? vOnline() : vSetup();
   if (!tisch) { main.scrollTop = top; keep.forEach(([k, v]) => { if (v && $(k)) $(k).value = v; }); if (id && $(id)) $(id).focus({ preventScroll: true }); }
@@ -194,7 +219,7 @@ function tick(ms = 1000) {
     if (blatt.open && !g.d.over || document.hidden) return tick(400);
     if (g.d.over) return showBlatt();
     if (g.d.sweep) { E.clear(g.d); save(); } else put(E.botMove(g.d, g.pl[g.d.turn].bot));
-    render(); tick(g.d.sweep ? 1500 : g.d.over ? 1300 : 1000);
+    render(); tick(g.d.sweep || g.d.over ? LIEGEN : 1000);
   }, ms);
 }
 
@@ -220,11 +245,15 @@ async function ladeTische() {
   }));
   if (!O) { save(); if (S.mode === 'online') render(); }
 }
+/* Kommt am Online-Tisch der nächste Stand, bevor man den fertigen Stich gesehen hat, wartet er noch so lange (ms) */
+let stichSeit = 0;
+const nochLiegen = t => O?.g.d?.sweep && t.g && !t.g.d?.sweep ? Math.max(0, stichSeit + LIEGEN - 300 - Date.now()) : 0;
 function take(t) {
   const war = O;
   if (!t.g) { if (O?.v === t.v) Object.assign(O, { idle: t.idle, wait: t.wait, at: Date.now() }); return; }
   if (war?.g.id === t.g.id && t.v < war.v) return;
   O = { ...t, at: Date.now() };
+  if (O.g.d?.sweep && !war?.g.d?.sweep) stichSeit = Date.now();
   const g = O.g, info = mit(g, O.me);
   const alt = S.tables.find(x => x.code === g.id);
   S.tables = [{ code: g.id, token: t.token || alt.token, info, st: status(g, O.me) }, ...S.tables.filter(x => x !== alt)].slice(0, 12); save();
@@ -232,7 +261,7 @@ function take(t) {
   /* Neue Runde, die jemand anderer gestartet hat: Ergebnis schließen. Runde vorbei: kurz liegen lassen, dann zeigen. */
   if (war?.g.done && !g.done && war.g.id === g.id && !ichWars) { schluss = { g: war.g, me: war.me }; if (!blatt.open) setTimeout(() => { if (schluss) showBlatt(); }); }
   else if (blatt.open && !schluss && war?.g.d?.over && !g.d?.over) blatt.close();
-  if (g.d?.over && !(war?.g.d?.over && war.g.rounds.length === g.rounds.length)) { const k = runde(g); setTimeout(() => { if (O && O.g.d?.over && runde(O.g) === k) showBlatt(); }, 1300); }
+  if (g.d?.over && !(war?.g.d?.over && war.g.rounds.length === g.rounds.length)) { const k = runde(g); setTimeout(() => { if (O && O.g.d?.over && runde(O.g) === k) showBlatt(); }, LIEGEN); }
 }
 function weg(c) { S.tables = S.tables.filter(t => t.code !== c); save(); O = null; if (blatt.open) blatt.close(); }
 /* Eine Aktion zur Zeit; Fehler landen als kurze Meldung */
@@ -245,7 +274,7 @@ function poll(ms) {
   pt = setTimeout(async () => {
     if (!O || busy || document.hidden) return poll(500);
     const c = O.g.id, v = O.v, alt = idle() > SKIP;
-    try { const t = await api('table/' + c + '?v=' + v, null, token(c)); fehlt = 0; if (O?.g.id === c && !busy) { take(t); if (O.v !== v || alt !== idle() > SKIP) render(); } }
+    try { const t = await api('table/' + c + '?v=' + v, null, token(c)); fehlt = 0; const w = nochLiegen(t); if (w) await new Promise(r => setTimeout(r, w)); if (O?.g.id === c && !busy) { take(t); if (O.v !== v || alt !== idle() > SKIP) render(); } }
     catch (e) { if (e.status === 403 || e.status === 404) { if (O?.g.id === c) { weg(c); toast(e.message); render(); } } else if (++fehlt === 3) toast('Keine Verbindung. Ich versuche es weiter.'); }
     poll();
   }, ms ?? (O.wait != null ? Math.max(250, O.wait - (Date.now() - O.at)) + Math.random() * 250 : fehlt ? 3000 : O.g.done || O.g.d && dran(O.g) ? 4000 : O.g.started ? 1200 : 2000));
@@ -270,7 +299,7 @@ function zeigeQR() {
 }
 
 /* ---------- Bedienung ---------- */
-const spiele = cards => { if (O) return move({ act: 'play', cards }); put(cards); render(); tick(S.g.d.sweep ? 1500 : 900); };
+const spiele = cards => { if (O) return move({ act: 'play', cards }); put(cards); render(); tick(S.g.d.sweep || S.g.d.over ? LIEGEN : 900); };
 const ACT = {
   start() { const pl = [{ name: 'Du' }]; for (const bot of S.bots) pl.push({ name: E.botName(pl.map(p => p.name)), bot }); start(pl); },
   pass() { spiele(null); },
