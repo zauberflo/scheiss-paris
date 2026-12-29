@@ -3,6 +3,12 @@ import * as E from '../engine.js';
 const rng = s => () => (s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0, ((s ^ s >>> 13) >>> 0) / 2 ** 32);
 const C = (s, r) => s * 9 + r;
 const round = (hands, turn = 0) => ({ hands, turn, top: null, passes: 0, act: hands.map(() => null), played: [], out: [], sweep: false, over: false });
+test('Der laufende Stich merkt sich, wer was gelegt hat, auch wenn der Spieler danach passt', () => {
+  const d = round([[C(0, 0), C(0, 4)], [C(1, 1), C(1, 5)], [C(2, 2), C(2, 6)]]);
+  E.play(d, [C(0, 0)]); E.play(d, [C(1, 1)]); E.play(d, [C(2, 2)]); E.play(d, null); E.play(d, null);
+  a.ok(d.sweep); a.deepEqual(d.stich, [{ p: 0, cards: [C(0, 0)] }, { p: 1, cards: [C(1, 1)] }, { p: 2, cards: [C(2, 2)] }]);
+  E.clear(d); a.deepEqual(d.stich, []);
+});
 
 test('Gleich viele Karten für alle, Weli nur weg, wenn es sonst nicht aufgeht', () => {
   const size = { 2: 18, 3: 12, 4: 9, 5: 7, 6: 6 };

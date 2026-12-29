@@ -16,6 +16,7 @@ export function shuffle(a, rand = Math.random) {
 const sorted = h => h.sort((a, b) => rank(a) - rank(b) || a - b);
 
 /* Eine Runde: hands = Karten je Spieler, top = was zu überbieten ist, act = letzte Handlung je Spieler im Stich,
+   stich = alles, was im laufenden Stich gelegt wurde [{p, cards}], das Oberste zuletzt,
    out = Reihenfolge, in der die Spieler fertig werden, sweep = Stich ist vorbei und liegt noch da.
    prev = Reihenfolge der vorigen Runde. In der ersten Runde beginnt, wer den Weli hat, danach nach dem Tausch das Oberarschloch.
    Kommt der Weli weg, dann erst, wenn feststeht, wer ihn hat. Wer ihn bekommt, ist Zufall, darum wird er hier gleich ausgelost. */
@@ -23,7 +24,7 @@ export function deal(n, rand = Math.random, prev = null) {
   const deck = shuffle(deckFor(n), rand), k = deck.length / n;
   const hands = Array.from({ length: n }, (_, i) => sorted(deck.slice(i * k, (i + 1) * k)));
   const w = hands.findIndex(h => h.includes(WELI)), swap = prev ? exchange(hands, prev) : [];
-  return { hands, turn: prev ? prev.at(-1) : w < 0 ? Math.floor(rand() * n) : w, swap, top: null, passes: 0, act: Array(n).fill(null), played: [], out: [], sweep: false, over: false };
+  return { hands, turn: prev ? prev.at(-1) : w < 0 ? Math.floor(rand() * n) : w, swap, top: null, passes: 0, act: Array(n).fill(null), stich: [], played: [], out: [], sweep: false, over: false };
 }
 /* Der Letzte gibt dem Ersten seine zwei besten Karten und bekommt dessen zwei schlechteste, ab vier Spielern ebenso
    der Zweitletzte und der Zweite mit je einer Karte. */
@@ -51,7 +52,7 @@ export function play(d, cards) {
   } else {
     if (!legal(d, cards)) throw Error('Diese Karten gehen hier nicht');
     d.hands[p] = d.hands[p].filter(c => !cards.includes(c));
-    d.top = { p, cards }; d.act[p] = cards; d.passes = 0; d.played.push(...cards);
+    d.top = { p, cards }; d.stich = [...d.stich || [], d.top]; d.act[p] = cards; d.passes = 0; d.played.push(...cards);
     if (!d.hands[p].length) d.out.push(p);
     if (activeCount(d) === 1) { d.out.push(d.hands.findIndex(h => h.length)); d.over = true; return d; }
   }
@@ -64,7 +65,7 @@ export function play(d, cards) {
 export function clear(d) {
   const p = d.top.p;
   d.turn = d.hands[p].length ? p : after(d, p);
-  d.top = null; d.passes = 0; d.sweep = false; d.act.fill(null);
+  d.top = null; d.stich = []; d.passes = 0; d.sweep = false; d.act.fill(null);
   return d;
 }
 
