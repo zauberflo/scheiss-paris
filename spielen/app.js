@@ -157,8 +157,9 @@ const summen = (n, rounds) => { const T = Array.from({ length: n }, () => ({ t: 
 const bal = v => v > 0 ? v + (v > 1 ? ' Striche' : ' Strich') : v < 0 ? -v + (v < -1 ? ' Säcke' : ' Sack') : '±0';
 const KRONE = '<svg viewBox="0 0 58 44" aria-hidden="true"><path fill="#d9a521" d="M6 34L2 10l14 10L29 3l13 17 14-10-4 24z"/><path fill="#a8780f" d="M6 36h46v6H6z"/><g fill="#c8302c"><circle cx="29" cy="28" r="3.500"/><circle cx="16" cy="29" r="2.500"/><circle cx="42" cy="29" r="2.500"/></g></svg>';
 /* Endstand der ganzen Partie, L = [{name, v, ich, m}] der Reihe nach. Gleichstand teilt sich den Platz, m sind die gezeichneten Striche und Säcke. */
-const endstand = L => '<ul class="board">' + L.map((x, i) => { const rang = L.findIndex(y => y.v === x.v) + 1, oa = x.v === L.at(-1).v;
-  return '<li class="' + (x.ich ? 'ich' : '') + '"><span class="n"><span class="platzz">' + rang + '.</span>' + esc(x.name) + (rang === 1 ? '<span class="tag t-w">Sieger</span>' : oa ? '<span class="tag t-oa">Oberarschloch</span>' : '') + '</span><span class="v">' + bal(x.v) + '</span><span class="marks">' + x.m + '</span></li>'; }).join('') + '</ul>';
+const TITEL = { w: 'Sieger', a: 'Arschloch', oa: 'Oberarschloch' };
+const endstand = L => '<ul class="board">' + L.map((x, i) => { const rang = L.findIndex(y => y.v === x.v) + 1, t = E.titel(L.map(y => y.v))[i];
+  return '<li class="' + (x.ich ? 'ich' : '') + '"><span class="n"><span class="platzz">' + rang + '.</span>' + esc(x.name) + (t ? '<span class="tag t-' + t + '">' + TITEL[t] + '</span>' : '') + '</span><span class="v">' + bal(x.v) + '</span><span class="marks">' + x.m + '</span></li>'; }).join('') + '</ul>';
 function vEnde(g, m) {
   const n = g.pl.length, B = E.standing(n, g.rounds), T = summen(n, g.rounds), last = g.rounds.at(-1);
   const L = [...B.keys()].sort((a, b) => B[b] - B[a]).map(p => ({ name: g.pl[p].name, v: B[p], ich: p === m, m: marks(T[p].t, T[p].s) })), S1 = L.filter(x => x.v === L[0].v);
