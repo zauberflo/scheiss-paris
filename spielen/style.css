@@ -65,8 +65,8 @@ li{margin:4px 0}
 .opp.now{border-color:var(--gold);background:#07301f}.opp.now em{background:var(--gold);color:#1d1a14}
 .opp.next{border:2px dashed #f6f0df}
 .opp.gone{color:#b9c9bd}
-.ich{position:absolute;left:50%;bottom:0;transform:translateX(-50%);font:700 13px/20px Inter,system-ui,sans-serif;padding:0 14px;border:2px solid #ffffff38;border-radius:12px;background:#0b3d29}
-.ich.now{border-color:var(--gold);background:var(--gold);color:#1d1a14}.ich.next{border:2px dashed #f6f0df}
+.sitz{position:absolute;left:50%;bottom:0;transform:translateX(-50%);font:700 13px/20px Inter,system-ui,sans-serif;padding:0 14px;border:2px solid #ffffff38;border-radius:12px;background:#0b3d29}
+.sitz.now{border-color:var(--gold);background:var(--gold);color:#1d1a14}.sitz.next{border:2px dashed #f6f0df}
 .backs{display:flex;height:23px;align-items:center;padding-left:10px}
 .backs svg{width:14px;margin-left:-9px;flex:none}
 .backs i{font:400 17px/1 var(--slab);margin-left:5px}
@@ -86,7 +86,7 @@ li{margin:4px 0}
 /* Sehr niedrig (Handy quer): flache Plätze, die eigene Marke fällt weg */
 @container (max-width:479px) and (max-height:310px){.rund>*{--sh:64px;--oben:74px;--unten:26px}.g2>*{--oben:0px}.opp{padding:2px 4px 0;gap:0}.opp em{top:-13px}}
 @container (min-aspect-ratio:8/5) and (min-width:480px) and (max-height:230px){.rund>*{--sh:46px;--oben:58px;--unten:2px}.g1>*,.g2>*,.g4>*{--oben:0px}.g1 .opp{left:calc(100cqw - var(--sw));top:calc(9px + .3*(100cqh - 55px))}
- .opp{grid-template-columns:auto auto;justify-content:center;gap:0 6px;padding:2px 4px}.opp b{grid-column:1/-1;font-size:14px;line-height:18px}.backs{height:18px}.backs svg{width:11px}.backs i{font-size:14px}.ich,.wer{display:none}.ring{inset:30px calc(var(--sw)/2) 4px}}
+ .opp{grid-template-columns:auto auto;justify-content:center;gap:0 6px;padding:2px 4px}.opp b{grid-column:1/-1;font-size:14px;line-height:18px}.backs{height:18px}.backs svg{width:11px}.backs i{font-size:14px}.sitz,.wer{display:none}.ring{inset:30px calc(var(--sw)/2) 4px}}
 /* Noch niedriger (Handy quer im Browser): Niemand sitzt oben in der Mitte, sonst bleibt dort kein Platz für die Karten. Die Reihenfolge im Kreis bleibt. */
 @container (min-aspect-ratio:8/5) and (min-width:480px) and (max-height:135px){.rund .opp{left:calc(var(--nx,var(--bx))*(100cqw - var(--sw)));top:calc(9px + var(--ny,var(--by))*(100cqh - 55px))}
  .g1 .opp{--nx:1;--ny:.3}
@@ -139,6 +139,8 @@ li{margin:4px 0}
 dialog#blatt{border:0;margin:auto;padding:18px;width:min(440px,calc(100vw - 28px - var(--l) - var(--r)));max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - var(--b));overflow-y:auto;border-radius:20px;background:var(--bg);color:var(--ink)}
 #blatt::backdrop{background:#000a}
 #blatt:focus{outline:0}
+/* Die Knöpfe bleiben unten sichtbar, auch wenn man weiterscrollen kann */
+#blatt>.btns{position:sticky;bottom:-18px;z-index:1;margin:6px -18px -18px;padding:8px 18px 18px;background:var(--bg)}
 .board{background:var(--felt);color:#f6f0df;border-radius:16px;padding:4px 14px;list-style:none;margin:0;font-size:16px}
 .board li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:9px 0;border-top:1px dashed #ffffff30;margin:0}
 .board li:first-child{border-top:0}

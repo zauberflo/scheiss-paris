@@ -136,7 +136,7 @@ function vTable(g) {
   const can = my && sel.length && E.legal(d, sel), o = d.out.indexOf(m);
   const nxt = danach(d);
   return '<div class="table"><div class="rund g' + (n - 1) + '"><div class="ring" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' + opps.map((p, i) => vOpp(g, p, i, nxt)).join('') +
-    '<div class="ich' + (dran(g) ? ' now' : nxt === m ? ' next' : '') + '" aria-hidden="true">Du</div>' +
+    '<div class="sitz' + (dran(g) ? ' now' : nxt === m ? ' next' : '') + '" aria-hidden="true">Du</div>' +
     '<div class="mitte' + (d.stich?.length > 1 ? ' voll' : '') + '" style="--k:' + (d.top?.cards.length || 1) + ';' + woher(g) + '">' + drunter(g) + (d.top ? '<div class="pile" data-liegt="' + g.rounds.length + ':' + d.top.cards + '" role="img" aria-label="Auf dem Tisch: ' + legt(d.top.cards) + '">' + d.top.cards.map(cardSvg).join('') + '</div><div class="wer">' + satz(g, d.top.p, 'legst', 'legt') + ' ' + legt(d.top.cards) + '</div>' : '<div class="leer"></div><div class="wer"></div>') + '<button class="lupe" data-a="stich" aria-label="Ganzen Stich groß zeigen"' + (d.top ? '' : ' hidden') + '></button></div></div>' +
     '<div class="stat"><div class="msg" aria-live="polite">' + msg + '</div>' + (O && wartet && idle() > SKIP ? '<button class="sec" data-a="skip">Computer für ' + nm(g, t) + ' spielen lassen</button>' : '') + '</div>' +
     '<div class="me"><div class="mehd"><b>Deine Karten</b><span>' + (o >= 0 ? 'Du bist ' + (o + 1) + '.' : (nxt === m ? 'Danach du, ' : '') + d.hands[m].length + (d.hands[m].length === 1 ? ' Karte' : ' Karten')) + '</span></div>' + vHand(g) +
