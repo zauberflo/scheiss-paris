@@ -4,7 +4,7 @@
 const root = new URL('.', document.currentScript.src), hier = document.documentElement.dataset.spiel;
 const css = document.createElement('style');
 css.textContent = `
-#scan{border:0;margin:auto;padding:16px;width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 32px);border-radius:20px;background:var(--bg);color:var(--ink)}
+#scan{border:0;margin:auto;padding:16px;width:min(400px,calc(100vw - 32px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border-radius:20px;background:var(--bg);color:var(--ink)}
 #scan::backdrop{background:#000b}
 #scan .v{position:relative;aspect-ratio:1;max-height:60dvh;margin:auto;border-radius:14px;overflow:hidden;background:#000}
 #scan video{width:100%;height:100%;object-fit:cover;display:block}
