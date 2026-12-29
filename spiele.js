@@ -11,12 +11,14 @@ const get = () => { try { return localStorage.getItem('spiele.letztes'); } catch
 const set = v => { try { localStorage.setItem('spiele.letztes', v); } catch (e) {} };
 
 const css = document.createElement('style');
+/* Gilt für alle Fenster der Sammlung: Sie sitzen mittig im freien Bereich, nicht über der seitlichen Statusleiste des iPhone Duo */
 css.textContent = `
+dialog[id]{inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 header h1 #spiele{display:inline-flex;align-items:center;gap:10px;max-width:100%;min-height:44px;margin:-6px 0 -6px -6px;padding:0 6px;background:none;color:inherit;font:inherit;letter-spacing:inherit;line-height:1.05;text-align:left}
 #spiele svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
 #spiele img{flex:none}
 @media (max-width:479px){#spiele .t{width:min-content}}
-#auswahl{border:0;margin:auto;padding:18px;width:min(400px,calc(100vw - 32px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-height:calc(100dvh - 32px);overflow-y:auto;border-radius:20px;background:var(--bg);color:var(--ink)}
+#auswahl{border:0;margin:auto;padding:18px;width:min(400px,calc(100vw - 32px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;border-radius:20px;background:var(--bg);color:var(--ink)}
 #auswahl:focus{outline:0}
 #auswahl::backdrop{background:#000b}
 #auswahl h2{margin:0 0 12px}
