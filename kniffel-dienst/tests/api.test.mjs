@@ -88,3 +88,8 @@ test('Beendeten Tisch entfernen', async () => {
   a.equal((await call(c, { act: 'join' }, N.token)).s, 200); a.equal((await call(c, null, N.token)).g.pl.length, 2);
   a.equal((await call('delete', { key: key('a') }, N.token)).s, 200); for (const T of ['users', 'tables', 'seats']) a.ok(!JSON.stringify((await db.prepare('SELECT * FROM ' + T).all()).results).includes('Nora'), T);
 });
+test('Computer beginnt nach „Nochmal“', async () => {
+  const Q = await reg('Quirin', 'a'), t = await call('table', { opt: { dice: 'echt' }, bots: [1, 2] }, Q.token), c = 'table/' + t.g.id; let v = await call(c, { act: 'start', v: 1 }, Q.token);
+  while (!v.g.done) { v = await call(c, { act: 'enter', k: v.g.pl[0].sc.indexOf(null), dice: [1, 2, 3, 4, 6], v: v.v }, Q.token); a.equal(v.s, 200, v.error); }
+  v = await call(c, { act: 'again', v: v.v }, Q.token); v = await call(c, { act: 'start', v: v.v }, Q.token); a.equal(v.g.turn, 2); a.equal(v.me, 2); a.ok(v.g.pl.slice(0, 2).every(p => p.last.d.length === 5));
+});

@@ -172,7 +172,7 @@ async function act(env, u, code, b) {
       if (g.started) { p.bot = 2; p.gone = true; runBots(g); } else g.pl.splice(b.i, 1);
       if (p.uid) await env.DB.prepare('DELETE FROM seats WHERE code=? AND uid=?').bind(code, p.uid).run(); break; }
     /* Ab der zweiten Partie am Tisch darf jeder starten, wie bei Scheiss Paris */
-    case 'start': if (!g.last) host(); else if (g.started) throw new Err(400, 'Diese Partie läuft schon'); if (g.pl.length < 2) throw new Err(400, 'Es fehlt noch jemand am Tisch'); g.started = true; g.created = Date.now(); break;
+    case 'start': if (!g.last) host(); else if (g.started) throw new Err(400, 'Diese Partie läuft schon'); if (g.pl.length < 2) throw new Err(400, 'Es fehlt noch jemand am Tisch'); g.started = true; g.created = Date.now(); runBots(g); break;
     case 'roll': mine(); if (g.opt.dice !== 'app') throw new Err(400, 'Hier wird mit echten Würfeln gespielt');
       if (!Array.isArray(b.hold) || new Set(b.hold).size !== b.hold.length || !b.hold.every(x => Number.isInteger(x) && x >= 0 && x < 5)) throw new Err(400, 'Ungültige Anfrage');
       E.roll(g, b.hold); break;
