@@ -46,7 +46,7 @@ async function api(path, body) {
 async function run(f) { if (ui.busy) return; ui.busy = true; try { await f(); } catch (e) { toast(e.message); if (e.status === 409 && O) await poll(true); } finally { ui.busy = false; render(); } }
 const move = o => run(async () => take(await api('table/' + O.g.id, { ...o, v: O.v })));
 /* Computerzüge am Online-Tisch kommen fertig vom Dienst. Der letzte Wurf jedes Computers bleibt hier kurz liegen. */
-const ZEIG = 3500; let zeig = [], zt = null;
+const ZEIG = 1000; let zeig = [], zt = null;
 function zeigNeu(a, b) {
   if (!a || a.id !== b.id || a.pl.length !== b.pl.length) return;
   for (let j = 0; j < b.pl.length; j++) { const i = (a.turn + j) % b.pl.length, p = b.pl[i]; if (p.bot && p.last && E.filled(p) > E.filled(a.pl[i])) zeig.push({ id: b.id, p }); }
@@ -105,7 +105,7 @@ const schau = c => c.on ? zeig[0]?.id === c.g.id ? { p: zeig[0].p, ...zeig[0].p.
   : ui.nimmt?.id === c.g.id && c.g.dice ? { p: c.g.pl[c.g.turn], k: ui.nimmt.k, v: E.options(c.g)[ui.nimmt.k], d: c.g.dice } : null;
 const trayZeig = (g, z) => '<div class="felt"><div class="hd"><b>' + esc(z.p.name) + '</b><span>Runde ' + E.round(g) + ' von 13</span></div><div class="dice">' +
   z.d.map((n, i) => '<div class="die" role="img" aria-label="Würfel ' + (i + 1) + ': ' + n + '"><i>' + cube(n) + '</i><small>bleibt</small></div>').join('') +
-  '</div><div class="hint">Letzter Wurf: ' + E.CATS[z.k] + (z.v ? ', <b>' + z.v + '</b>' : ' gestrichen') + '</div><div class="btns"><button class="sec" data-a="weiter">Weiter</button></div></div>';
+  '</div><div class="hint">Letzter Wurf: ' + E.CATS[z.k] + (z.v ? ', <b>' + z.v + '</b>' : ' gestrichen') + '</div></div>';
 const SHORT = ['Einser', 'Zweier', 'Dreier', 'Vierer', 'Fünfer', 'Sechser', 'Dreierpasch', 'Viererpasch', 'Full House', 'Kl. Straße', 'Gr. Straße', 'Kniffel', 'Chance'];
 function tray(c) {
   const z = schau(c); if (z) return trayZeig(c.g, z);
@@ -346,7 +346,6 @@ const A = {
   again() { const c = cur(), g = c.g; if (c.on) return move({ act: 'again' }); start([...g.pl.slice(1), g.pl[0]].map(({ name, bot }) => bot ? { name, bot } : { name }), g.opt); },
   close() { ui.fin = null; if (O) { O = null; loadMine(); } clearTurn(); render(); },
   back() { O = null; clearTurn(); loadMine(); render(); },
-  weiter() { if (O) return zeigWeiter(); const g = active(); if (g && ui.nimmt?.id === g.id && g.dice) { clearTimeout(bt); bt = null; botFertig(g); } },
   quit() { sure('quit', () => { delete S.games[active().id]; ui.plan = ui.nimmt = null; clearTurn(); save(); render(); }); },
   leave() { sure('leave', () => move({ act: 'leave' })); },
   skip() { move({ act: 'skip' }); }, start() { move({ act: 'start' }); },
