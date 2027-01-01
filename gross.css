@@ -1,0 +1,117 @@
+/* Große Ansicht für alle Spiele der Sammlung: größere Schrift, kräftigere Farben, weniger Beiwerk. Der Schalter steht in der Spielauswahl (spiele.js),
+   er setzt data-gross am <html>. Diese Datei überschreibt nur. Die vereinfachten Karten zeichnet spielen/karten.js. */
+:root[data-gross]{--mute:light-dark(#453f32,#d3dfd6);--line:light-dark(#b5a98d,#35664f);--red:#b3221f}
+[data-gross] body{font-size:19px;line-height:1.45}
+[data-gross] h2{font-size:28px}
+[data-gross] h3{font-size:20px;line-height:1.25}
+[data-gross] button,[data-gross] .abtn,[data-gross] input:not([type=checkbox]),[data-gross] select{min-height:54px;font-size:19px}
+[data-gross] .card,[data-gross] .chip,[data-gross] select,[data-gross] input{border-width:2px}
+[data-gross] :is(.hint,.err,.muted,.rules,.rl,.res,.prev,.chk,.lastm,details p,details li,.f label,ul:not(.board),#qr,#toast,.platz span,.rec .l,.rec span,table){font-size:18px}
+[data-gross] :is(small,.hs .sub,.hs .tr,.rk small,.rk .tr,.item small,.chip small,.xbtn small,.xh span,.xl .w span,.leise,.legend,.board .legende,.board .hd,.felt .hd span,.rl button,.xl button,thead th,table.st th,.st th button){font-size:17px;opacity:1;line-height:1.3}
+[data-gross] main [style*="font-size:12px"],[data-gross] main [style*="font-size:13px"],[data-gross] main [style*="font-size:14px"],[data-gross] .qrbox [style*="font-size"]{font-size:17px!important}
+[data-gross] main [style*="opacity"]{opacity:1!important}
+[data-gross] .chip{min-height:56px;padding:0 18px}
+[data-gross] .chip b{width:30px;height:30px;font-size:18px}
+[data-gross] :is(.tag,.role,.res span.win,.res span.los){font-size:16px}
+[data-gross] summary{font-size:19px;min-height:44px}
+[data-gross] .chk input{width:32px;height:32px}
+[data-gross] .t-a{background:#a8500f}
+[data-gross] :focus-visible{outline-width:4px}
+/* Schmuck und Technisches, das beim Spielen nicht gebraucht wird */
+[data-gross] :is(header img,.hero,.fan,#dapi){display:none}
+
+/* Kopf und Navigation */
+[data-gross] header{gap:8px;padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:8px}
+[data-gross] header h1{font-size:25px}
+[data-gross] :is(#sync,#who){font-size:16px;min-height:48px;padding:4px 8px;max-width:48%}
+[data-gross] #sync span{opacity:1!important}
+[data-gross] #stand{font-size:19px}
+[data-gross] nav button{min-height:66px;font-size:16px;padding:0 1px;letter-spacing:-.3px}
+[data-gross]:not([data-rail]) nav button.on{color:light-dark(#b3221f,#ff9d93);box-shadow:inset 0 4px 0 light-dark(#b3221f,#ff9d93)}
+[data-rail][data-gross] nav button{font-size:14.5px}
+[data-gross] nav svg{width:28px;height:28px}
+[data-gross] #spiele svg{opacity:1;width:20px;height:20px}
+
+/* Strichliste */
+[data-gross] .board{font-size:19px}
+[data-gross] .pl .n,[data-gross] .hs .nm,[data-gross] .rk .nm,[data-gross] .board .n{font-size:22px}
+[data-gross] .pl .sum,[data-gross] .board .v{font-size:19px;opacity:1}
+[data-gross] .pl .no{display:none}
+[data-gross] .pl .n{white-space:normal;line-height:1.3}
+[data-gross] svg.ty{height:38px;stroke-width:4}
+[data-gross] svg.sk{width:29px;height:32px}
+[data-gross] .xcnt svg.sk{width:30px;height:33px}
+[data-gross] .hs .el,[data-gross] .rk .v{font-size:26px}
+[data-gross] .hs .prov li,[data-gross] .prov li{opacity:1}
+[data-gross] .gm .top b{font-size:20px}
+[data-gross] .pick:has(.jc){grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+[data-gross] .pick button.jc{aspect-ratio:auto;height:124px;border-width:2px}
+[data-gross] .jc .cb.t1{display:none}
+[data-gross] .jc .cb.t2{top:14px;width:50px;height:50px}
+[data-gross] .jc .gr{height:8px}
+[data-gross] .jc .cn{font-size:20px;bottom:18px;line-height:1.3}
+[data-gross] .jc .pl1{top:9px;left:10px;right:auto;font-size:30px}
+[data-gross] .jc .oa{font-size:16px;top:66px;letter-spacing:-.3px}
+[data-gross] .pick button.jc.last .cn{bottom:12px}
+[data-gross] .pick button.jc.last .cb.t2{top:10px}
+[data-gross] .xbtn .t{font-size:21px}
+[data-gross] .xt{font-size:16.5px;min-height:92px;padding:8px 2px;letter-spacing:-.3px}
+[data-gross] .recs{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+
+/* Kniffel */
+[data-gross] .felt .hd b{font-size:23px}
+[data-gross] .dice{--d:min(64px,15.500vw)}
+[data-gross] .die small{font-size:16px}
+[data-gross] .fc s{width:84%;height:84%}
+[data-gross] .felt .hint{color:#f6f0df}
+[data-gross] .felt .btns button{min-height:58px;font-size:20px}
+[data-gross] .tiles{gap:7px}
+[data-gross] .tile{min-height:56px;font-size:18px;padding:0 8px;gap:6px;border-width:2px;letter-spacing:-.2px}
+[data-gross] .tile b{font-size:23px}
+[data-gross] .tile .mini{width:28px;height:28px}
+[data-gross] .tile.zero b{opacity:.75}
+[data-gross] .tile.can{border-width:3px}
+[data-gross] .tile.bonus{font-size:16px}[data-gross] .tile.bonus span{white-space:normal;line-height:1.1}[data-gross] .tile.bonus b{font-size:18px}
+[data-gross] .lastm{margin-bottom:12px}
+[data-gross] .seg button{min-height:54px;font-size:18px;padding:0 4px}
+
+/* Scheiss Paris spielen: Auf dem Tisch liegt nur, was zu überbieten ist. Der ganze Stich kommt wie sonst per Tipp auf die Karten. */
+[data-gross] .rund>*{--sw:clamp(92px,28cqw,170px);--sh:90px;--oben:102px}
+[data-gross] .rund.g2>*{--oben:0px}
+[data-gross] .opp{font-size:17px;line-height:1.2;gap:1px;border-width:3px}
+[data-gross] .opp:is(.now,.next){padding-top:10px}
+[data-gross] .opp b{font-size:18px}
+[data-gross] .opp em{font-size:16px;line-height:20px;top:-14px}
+[data-gross] .backs{height:28px;padding:0}
+[data-gross] .backs svg{display:none}
+[data-gross] .backs i{font-size:26px;margin:0}
+[data-gross] .said{min-height:20px;letter-spacing:-.3px}
+[data-gross] .sitz{display:none}
+[data-gross] .mitte .stich{display:none}
+[data-gross] .rund .mitte>*{--platz:0px;--w:54px;--pw:clamp(24px,(100cqh - 2px - var(--w))/1.57,min(var(--cw)*1.400,100cqw/(1 + .58*(var(--k) - 1))))}
+[data-gross] .rund .mitte :is(.pile,.wer){align-self:center}
+[data-gross] .wer{font-size:18px;line-height:24px;max-height:48px;font-weight:600;white-space:normal;text-wrap:balance}
+[data-gross] .msg{font-size:20px;line-height:1.3}
+[data-gross] .mehd{font-size:18px}[data-gross] .mehd b{font-size:20px}
+[data-gross] .k.no svg{filter:brightness(.74) saturate(.8)}
+[data-gross] .k.sel svg rect:first-child{stroke-width:9}
+[data-gross] .act button{min-height:58px;font-size:20px;padding:0 8px}
+[data-gross] .table button:disabled:not(.k,.lupe){opacity:.6}
+[data-gross] .ganz b{font-size:21px}[data-gross] .ganz small{font-size:18px}
+[data-gross] .wirte>div{grid-template-columns:minmax(0,1fr)}
+[data-gross] .sieger b{font-size:32px}[data-gross] .sieger span{font-size:19px}
+
+/* Schmale und niedrige Fenster */
+@media (max-width:374px){[data-gross] header h1{font-size:17px}[data-gross] #spiele{gap:5px}[data-gross] #spiele svg{width:15px;height:15px}[data-gross] :is(#sync,#who){font-size:14px}[data-gross] nav button{font-size:14px}[data-gross] .tile{font-size:16px}[data-gross] .tile .mini{width:22px;height:22px}
+ [data-gross] .pl .n{font-size:18px}[data-gross] .opp b{font-size:16px}[data-gross] .mehd b{font-size:18px;letter-spacing:-.3px}[data-gross] #auswahl a{gap:10px}[data-gross] #auswahl a img{width:42px;height:42px}[data-gross] #auswahl a b{font-size:21px}}
+@media (max-height:700px){[data-gross] nav button{min-height:58px}[data-gross] .act button{min-height:52px}[data-gross] .table{padding-top:4px}}
+@media (min-width:640px) and (max-height:700px) and (orientation:landscape){[data-gross]:not([data-rail]) nav button.on{box-shadow:inset 4px 0 0 light-dark(#b3221f,#ff9d93)}}
+@media (max-height:560px) and (min-width:560px){[data-gross] #stand{min-height:44px}[data-gross] .msg{font-size:18px}[data-gross] .act button{min-height:46px;font-size:18px}}
+/* Ist der Tisch niedrig, steht die Kartenzahl neben dem Namen, ist er breit und sehr niedrig, neben dem letzten Zug. Abstände wie in spielen/style.css */
+@container (max-height:200px){[data-gross] .rund .mitte>*{--w:0px}}
+@container (max-height:310px){[data-gross] .rund>*{--sh:60px;--oben:72px;--unten:14px}[data-gross] .rund.g2>*{--oben:0px}[data-gross] .rund.g1>*{--sw:150px}
+ [data-gross] .opp{grid-template-columns:auto auto;justify-content:center;gap:0 6px;padding:2px 3px}[data-gross] .opp:is(.now,.next){padding-top:7px}[data-gross] .opp b{font-size:16px}[data-gross] .said{grid-column:1/-1}[data-gross] .backs{height:22px}[data-gross] .backs i{font-size:21px}}
+@container (min-aspect-ratio:8/5) and (min-width:480px){[data-gross] .rund.g4>*{--oben:0px}}
+@container (min-aspect-ratio:8/5) and (min-width:480px) and (max-height:230px){[data-gross] .rund>*{--sh:46px;--oben:58px;--unten:2px}[data-gross] .rund:is(.g1,.g2,.g4)>*{--oben:0px}
+ [data-gross] .opp,[data-gross] .opp:is(.now,.next){padding:0 4px;border-width:2px}[data-gross] .opp em{top:-13px;line-height:16px}[data-gross] .opp b{line-height:20px}[data-gross] .said{grid-column:auto;font-size:16px;line-height:20px;min-height:0}[data-gross] .backs{height:20px}}
+@container (min-aspect-ratio:8/5) and (min-width:480px) and (max-height:135px){[data-gross] .rund>*{--oben:0px}}

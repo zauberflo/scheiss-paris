@@ -17,6 +17,9 @@ Ein Tipp auf den Titel oben links öffnet die Spielauswahl (`spiele.js`). Die Ap
   `/api/` auf. Dafür braucht es in Cloudflare die Worker-Route `scheiss-paris.fglab.dev/api/*` → `kniffel`.
   Der Quelltext des Dienstes liegt in [`kniffel-dienst/`](kniffel-dienst/README.md).
 
+**Große Ansicht:** In der Spielauswahl gibt es einen Schalter für alle, die ohne Lesebrille spielen wollen. Er gilt am jeweiligen Gerät für alle Spiele:
+größere Schrift und Knöpfe, kräftigere Farben, weniger Beiwerk, beim Kartenspiel Karten mit großem Rang und großer Farbe (`gross.css`, Karten in `spielen/karten.js`).
+
 ### Töne
 
 Alle drei Spiele haben passende Geräusche (Karten, Würfel, Kreide, Säcke), erzeugt in `klang.js` ohne Tondateien. Der Lautsprecher in der

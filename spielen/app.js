@@ -299,6 +299,7 @@ function poll(ms) {
     poll();
   }, ms ?? (O.wait != null ? Math.max(250, O.wait - (Date.now() - O.at)) + Math.random() * 250 : fehlt ? 3000 : O.g.done || O.g.d && dran(O.g) ? 4000 : O.g.started ? 1200 : 2000));
 }
+window.addEventListener('gross', render);   /* die Karten werden in der großen Ansicht anders gezeichnet */
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(0); ladeTische(); } });
 function meinName() {
   const v = ($('name')?.value ?? S.name).trim();
