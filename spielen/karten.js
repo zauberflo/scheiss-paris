@@ -59,7 +59,13 @@ const PIG = '<g transform="translate(28 104) scale(.72)"><path d="M18 28v12M26 2
 
 const index = c => ['6', '7', '8', '9', '10', 'U', 'O', 'K', 'A'][rank(c)];
 export const cardName = c => c === WELI ? 'Weli (Schellen-Sechser)' : ['Eichel', 'Schellen', 'Herz', 'Laub'][suit(c)] + '-' + rankName(rank(c));
+/* In der großen Ansicht: nur Rang und Farbe, so groß, dass beides auch im Fächer ganz zu sehen ist */
+const grossSvg = c => { const s = suit(c), weli = c === WELI;
+  return '<svg viewBox="0 0 100 156" aria-hidden="true"><rect x=".7" y=".7" width="98.600" height="154.600" rx="9" fill="#fffef9" stroke="#5d5644" stroke-width="2"/>' +
+    '<text x="25" y="43" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="46"' + (rank(c) === 4 ? ' textLength="42" lengthAdjust="spacingAndGlyphs"' : '') + ' fill="' + (s === 2 || s === 1 ? '#b3241f' : '#1d4a20') + '">' + index(c) + '</text>' + pip(s, 25, 69, 42) + pip(s, 62, 116, 62) +
+    (weli ? '<text x="73" y="40" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="16" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#b3241f">WELI</text>' : '') + '</svg>'; };
 export function cardSvg(c) {
+  if (document.documentElement.hasAttribute('data-gross')) return grossSvg(c);
   const s = suit(c), r = rank(c), weli = c === WELI;
   const art = r < 5 ? AT[r].map(([x, y]) => pip(s, x, y + 4, r === 0 ? 31 : 26)).join('')
     : r === 8 ? pip(s, 56, 38, 42) + pip(s, 56, 81, 42) + ground + (s === 1 ? PIG : '')
