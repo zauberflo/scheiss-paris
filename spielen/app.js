@@ -179,10 +179,12 @@ function vBlatt(g) {
   const weg = O ? 'zurueck' : 'ende';
   return (g.done ? vEnde(g, me()) : '<h2>' + (over ? 'Runde ' + g.rounds.length : !g.rounds.length ? 'Noch keine Runde gespielt' : 'Stand nach ' + g.rounds.length + (g.rounds.length === 1 ? ' Runde' : ' Runden')) + '</h2>' +
     '<ul class="board">' + order.map((p, i) => { const a = E.award(n, i + 1), v = B[p]; return '<li><span class="n">' + (over ? i + 1 + '. ' : '') + nm(g, p) + (over ? '<span class="tag t-' + a.k + '">' + a.l + '</span>' : '') + '</span><span class="v">' + bal(v) + '</span><span class="marks">' + (marks(T[p].t, T[p].s) || '<span class="leise">noch nichts</span>') + (T[p].t && !v ? '<span class="leise">ausgeglichen</span>' : '') + '</span></li>'; }).join('') + (T.some(x => x.t && x.s) ? '<li class="legende">' + sack(true) + ' Sack durch Strich aufgehoben</li>' : '') + '</ul>' +
-    '<p class="hint">Striche und Säcke heben sich auf. Schluss ist bei ' + E.LIMIT + '.</p>') + '<div class="btns">' +
+    '<p class="hint">Striche und Säcke heben sich auf. Schluss ist bei ' + E.LIMIT + '.</p>') +
+    (O && g.done && !sure ? '<p class="hint">Der Tisch bleibt stehen. Mit „Nochmal“ spielt ihr in derselben Runde weiter.</p>' : O && sure && !g.done ? '<p class="hint">Der Computer spielt dann für dich fertig.</p>' : '') +
+    '<div class="btns">' +
     (g.done ? (O ? '<button class="sec" data-a="' + (sure ? 'raus' : 'sure') + '">' + (sure ? 'Wirklich verlassen?' : 'Tisch verlassen') + '</button>' : '') + '<button class="sec" data-a="' + weg + '">' + (O ? 'Zur Übersicht' : 'Neue Einstellungen') + '</button><button class="pri" data-a="nochmal">Nochmal</button>'
     : (O && !over ? '<button class="sec" data-a="zurueck">Zur Übersicht</button>' : '') + '<button class="sec" data-a="' + (sure ? O ? 'raus' : 'ende' : 'sure') + '">' + (sure ? O ? 'Wirklich verlassen?' : 'Wirklich beenden?' : O ? 'Tisch verlassen' : 'Partie beenden') + '</button>' +
-      (over ? '<button class="pri" data-a="weiter">Nächste Runde</button>' : '<button class="pri" data-a="zu">Weiterspielen</button>')) + '</div>' + (O && g.done && !sure ? '<p class="hint">Der Tisch bleibt stehen. Mit „Nochmal“ spielt ihr in derselben Runde weiter.</p>' : O && sure && !g.done ? '<p class="hint">Der Computer spielt dann für dich fertig.</p>' : '');
+      (over ? '<button class="pri" data-a="weiter">Nächste Runde</button>' : '<button class="pri" data-a="zu">Weiterspielen</button>')) + '</div>';
 }
 /* Geräusche: vergleicht mit dem Stand beim letzten Zeichnen, dadurch klingt es allein und online gleich */
 let ohr = null;
