@@ -184,6 +184,24 @@ function vBlatt(g) {
     : (O && !over ? '<button class="sec" data-a="zurueck">Zur Übersicht</button>' : '') + '<button class="sec" data-a="' + (sure ? O ? 'raus' : 'ende' : 'sure') + '">' + (sure ? O ? 'Wirklich verlassen?' : 'Wirklich beenden?' : O ? 'Tisch verlassen' : 'Partie beenden') + '</button>' +
       (over ? '<button class="pri" data-a="weiter">Nächste Runde</button>' : '<button class="pri" data-a="zu">Weiterspielen</button>')) + '</div>' + (O && g.done && !sure ? '<p class="hint">Der Tisch bleibt stehen. Mit „Nochmal“ spielt ihr in derselben Runde weiter.</p>' : O && sure && !g.done ? '<p class="hint">Der Computer spielt dann für dich fertig.</p>' : '');
 }
+/* Geräusche: vergleicht mit dem Stand beim letzten Zeichnen, dadurch klingt es allein und online gleich */
+let ohr = null;
+function horch(g) {
+  const d = g?.d, m = me(), alt = ohr;
+  ohr = d ? { tisch: O?.g.id || '', runden: g.rounds.length, over: d.over, gelegt: d.played.length, passt: d.act.filter(a => a === 'passt').length, liegt: !!d.top, dran: meinZug(g) } : null;
+  if (!ohr || !alt || alt.tisch !== ohr.tisch) { if (ohr && !ohr.gelegt && !ohr.over) klang('mischen'); return; }
+  if (ohr.over) {
+    if (alt.over && alt.runden === ohr.runden) return;
+    const n = g.pl.length, t = g.done ? E.titel(E.standing(n, g.rounds))[m] : E.award(n, g.rounds.at(-1).indexOf(m) + 1).k;
+    klang('karte');
+    return setTimeout(() => klang(g.done ? t === 'w' ? 'sieg' : 'verloren' : t === 'w' || t === 'z' ? 'gut' : t === 'g' ? 'stich' : 'schlecht'), 350);
+  }
+  if (alt.over || ohr.gelegt < alt.gelegt) return klang('mischen');
+  if (ohr.gelegt > alt.gelegt) klang('karte', d.top?.cards.length);
+  else if (ohr.passt > alt.passt) klang('passt');
+  else if (alt.liegt && !ohr.liegt) klang('stich');
+  if (ohr.dran && !alt.dran) setTimeout(() => klang('dran'), 260);
+}
 /* Ändert nur, was sich geändert hat. Sonst liefe die Lege-Animation auch dann neu, wenn jemand bloß passt. */
 function angleichen(alt, neu) {
   if (alt.isEqualNode(neu)) return;
@@ -196,6 +214,7 @@ function angleichen(alt, neu) {
 function render() {
   const g = cur(), foc = document.activeElement?.dataset?.c, id = document.activeElement?.id, keep = ['name', 'code'].map(k => [k, $(k)?.value]), top = main.scrollTop, tisch = g && (!O || g.started);
   $('stand').hidden = !tisch;
+  horch(tisch ? g : null);
   if (tisch) abraeumen(g); else lag = null;
   if (tisch && main.querySelector('.table')) { const t = document.createElement('template'); t.innerHTML = vTable(g); angleichen(main.firstElementChild, t.content.firstElementChild); }
   else main.innerHTML = tisch ? vTable(g) : O ? vLobby(g) : S.mode === 'online' ? vOnline() : vSetup();
@@ -333,6 +352,7 @@ function pick(c) {
   if (sel.includes(c)) sel = d.top ? [] : sel.filter(x => x !== c);
   else if (!d.top && sel.length && E.rank(sel[0]) === r) sel.push(c);
   else sel = [c, ...same.filter(x => x !== c)].slice(0, n);
+  klang('tipp');
   render();
 }
 document.addEventListener('click', e => {

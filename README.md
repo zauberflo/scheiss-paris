@@ -20,6 +20,12 @@ Ein Tipp auf den Titel oben links öffnet die Spielauswahl (`spiele.js`). Die Ap
 **Große Ansicht:** In der Spielauswahl gibt es einen Schalter für alle, die ohne Lesebrille spielen wollen. Er gilt am jeweiligen Gerät für alle Spiele:
 größere Schrift und Knöpfe, kräftigere Farben, weniger Beiwerk, beim Kartenspiel Karten mit großem Rang und großer Farbe (`gross.css`, Karten in `spielen/karten.js`).
 
+### Töne
+
+Alle drei Spiele haben passende Geräusche (Karten, Würfel, Kreide, Säcke), erzeugt in `klang.js` ohne Tondateien. Der Lautsprecher in der
+Kopfzeile schaltet sie für alle Spiele zugleich stumm, das Gerät merkt sich das. Am iPhone schweigen sie auch im Stumm-Modus des Geräts.
+Ein Spiel spielt einen Ton mit `klang('name')`.
+
 ## 1. Auf GitHub Pages veröffentlichen
 
 1. Auf github.com ein neues Repository anlegen, z. B. `scheiss-paris` (Public).
@@ -144,7 +150,7 @@ Sie zählen zum Spielstand und können die Partie beenden, ändern aber die Elo-
 
 ## Updates
 
-Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v47'` hochzählen,
+Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v48'` hochzählen,
 damit die Handys die neue Version laden.
 
 Neues Icon: Den Icon-Dateien neue Namen geben (z. B. `-v3`) und überall eintragen, auch im Manifest.

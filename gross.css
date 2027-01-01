@@ -102,7 +102,7 @@
 [data-gross] .sieger b{font-size:32px}[data-gross] .sieger span{font-size:19px}
 
 /* Schmale und niedrige Fenster */
-@media (max-width:374px){[data-gross] header h1{font-size:21px}[data-gross] nav button{font-size:14px}[data-gross] .tile{font-size:16px}[data-gross] .tile .mini{width:22px;height:22px}
+@media (max-width:374px){[data-gross] header h1{font-size:17px}[data-gross] #spiele{gap:5px}[data-gross] #spiele svg{width:15px;height:15px}[data-gross] :is(#sync,#who){font-size:14px}[data-gross] nav button{font-size:14px}[data-gross] .tile{font-size:16px}[data-gross] .tile .mini{width:22px;height:22px}
  [data-gross] .pl .n{font-size:18px}[data-gross] .opp b{font-size:16px}[data-gross] .mehd b{font-size:18px;letter-spacing:-.3px}[data-gross] #auswahl a{gap:10px}[data-gross] #auswahl a img{width:42px;height:42px}[data-gross] #auswahl a b{font-size:21px}}
 @media (max-height:700px){[data-gross] nav button{min-height:58px}[data-gross] .act button{min-height:52px}[data-gross] .table{padding-top:4px}}
 @media (min-width:640px) and (max-height:700px) and (orientation:landscape){[data-gross]:not([data-rail]) nav button.on{box-shadow:inset 4px 0 0 light-dark(#b3221f,#ff9d93)}}
