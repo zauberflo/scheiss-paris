@@ -242,6 +242,7 @@ placeNav();const ro=new ResizeObserver(placeNav);[probe,...probe.children].forEa
 <input type="file" id="imp" accept="application/json,.json" hidden>
 <script src="config.js"></script>
 <script src="qrcode.js"></script>
+<script src="klang.js"></script>
 <script src="spiele.js"></script>
 <script src="scanner.js"></script>
 <script>
@@ -632,12 +633,12 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(b=t.closest('[data-p]')){const id=b.dataset.p,i=sel.indexOf(id);i>=0?sel.splice(i,1):sel.push(id);render();return}
   if(t.id==='edt'){edit=!edit;render();return}
   if(t.id==='go'){const names={};sel.forEach(id=>{names[id]=S.players[id].name;S.players[id]={...S.players[id],used:Date.now()};remote('players',S.players[id])});
-    putGame({id:uid(),created:Date.now(),players:[...sel],names,rounds:[],done:false});sel=[];order=[];return}
+    putGame({id:uid(),created:Date.now(),players:[...sel],names,rounds:[],done:false});sel=[];order=[];klang('mischen');return}
   if(t.id==='exp'){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');
     a.href=URL.createObjectURL(blob);a.download='scheiss-paris-'+new Date().toLocaleDateString('sv')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return}
   if(t.id==='impb'){$('imp').click();return}
   if(b=t.closest('[data-again]')){const og=S.games[b.dataset.again];dismissed=og.id;sel=og.players.filter(id=>S.players[id]);render();return}
-  if(b=t.closest('[data-unfin]')){const og=S.games[b.dataset.unfin],a=active();if(a)putGame({...a,done:true});const fx=og.fin&&og.fin.x,ng={...og,done:false};if(fx)ng.extra=(og.extra||[]).filter(x=>!fx.includes(x.id));else ng.rounds=og.rounds.slice(0,-1);delete ng.fin;delete ng.ended;putGame(ng);toast((fx?'Extra-Sack zurückgenommen':'Letzte Runde gelöscht')+' – Partie läuft weiter');return}
+  if(b=t.closest('[data-unfin]')){const og=S.games[b.dataset.unfin],a=active();if(a)putGame({...a,done:true});const fx=og.fin&&og.fin.x,ng={...og,done:false};if(fx)ng.extra=(og.extra||[]).filter(x=>!fx.includes(x.id));else ng.rounds=og.rounds.slice(0,-1);delete ng.fin;delete ng.ended;putGame(ng);klang('wischen');toast((fx?'Extra-Sack zurückgenommen':'Letzte Runde gelöscht')+' – Partie läuft weiter');return}
   if(b=t.closest('[data-dis]')){dismissed=b.dataset.dis;render();return}
   if(t.id==='up'){const d=localData();if(d){mergeIn(d);toast('Partien übernommen')}return}
   if(b=t.closest('[data-tx]')){e.stopPropagation();const c=b.dataset.tx;setRecent(recent().filter(x=>x!==c));render();return}
@@ -656,7 +657,7 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(t.closest('#apic')){navigator.clipboard&&navigator.clipboard.writeText(apiUrl()).then(()=>toast('API-Link kopiert'),()=>toast(apiUrl()));return}
   if(t.id==='cpl'){(navigator.clipboard?navigator.clipboard.writeText(inviteLink()):Promise.reject()).then(()=>toast('Link kopiert'),()=>toast(inviteLink()));return}
   const g=active();
-  if(b=t.closest('[data-o]')){if(!g)return;const id=b.dataset.o,i=order.indexOf(id);if(i>=0)order=order.slice(0,i);else if(order.length<g.players.length-1)order.push(id);render();return}
+  if(b=t.closest('[data-o]')){if(!g)return;const id=b.dataset.o,i=order.indexOf(id);if(i>=0)order=order.slice(0,i);else if(order.length<g.players.length-1)order.push(id);klang('karte');render();return}
   if(t.closest('#xopen')&&g){xp={g:g.id,p:[],n:1,why:WHY[0]};render();$('xpanel').scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(t.id==='xcancel'){xp=null;render();return}
   if(xp&&(b=t.closest('[data-xw]'))){const id=b.dataset.xw;xp.p=xp.p.includes(id)?xp.p.filter(x=>x!==id):[...xp.p,id];render();return}
@@ -666,14 +667,14 @@ document.addEventListener('click',e=>{const t=e.target;let b;
     const add=xp.p.map(p=>({id:uid(),p,n:xp.n,why:xp.why,after:(g.rounds||[]).length,at:Date.now()})),who=xp.p.map(id=>nm(g,id)).join(', '),txt=xcount(xp.n)+' für '+who;xp=null;
     const ng={...g,limit:g.limit||LIMIT,extra:[...(g.extra||[]),...add]},f=finish(ng);
     if(f){order=[];ng.done=true;ng.ended=Date.now();ng.fin={...f,x:add.map(x=>x.id)};dismissed=null}
-    putGame(ng);toast(f?'Partie vorbei!':txt);$m().scrollTo({top:0,behavior:'smooth'});return}
-  if(b=t.closest('[data-dx]')){const k=b.dataset.dx;if(confirmDel===k){const[gid,xid]=k.split(':'),gg=S.games[gid];confirmDel=null;putGame({...gg,extra:(gg.extra||[]).filter(x=>x.id!==xid)});toast('Extra-Sack gelöscht')}else{confirmDel=k;render()}return}
-  if(t.id==='back'){order.pop();render();return}
+    putGame(ng);klang(f?'verloren':'sack');toast(f?'Partie vorbei!':txt);$m().scrollTo({top:0,behavior:'smooth'});return}
+  if(b=t.closest('[data-dx]')){const k=b.dataset.dx;if(confirmDel===k){const[gid,xid]=k.split(':'),gg=S.games[gid];confirmDel=null;putGame({...gg,extra:(gg.extra||[]).filter(x=>x.id!==xid)});klang('wischen');toast('Extra-Sack gelöscht')}else{confirmDel=k;render()}return}
+  if(t.id==='back'){order.pop();klang('tipp');render();return}
   if(t.id==='save'&&g){const r=[...order,...g.players.filter(id=>!order.includes(id))];order=[];const ng={...g,limit:g.limit||LIMIT,rounds:[...(g.rounds||[]),r]},f=finish(ng);
-    if(f){ng.done=true;ng.ended=Date.now();ng.fin=f;dismissed=null}putGame(ng);toast(f?'Partie vorbei!':'Runde '+ng.rounds.length+' gespeichert');$m().scrollTo({top:0,behavior:'smooth'});return}
-  if(t.id==='undo'&&g){putGame({...g,rounds:(g.rounds||[]).slice(0,-1)});toast('Letzte Runde gelöscht');return}
+    if(f){ng.done=true;ng.ended=Date.now();ng.fin=f;dismissed=null}putGame(ng);klang(f?'sieg':'kreide',3);toast(f?'Partie vorbei!':'Runde '+ng.rounds.length+' gespeichert');$m().scrollTo({top:0,behavior:'smooth'});return}
+  if(t.id==='undo'&&g){putGame({...g,rounds:(g.rounds||[]).slice(0,-1)});klang('wischen');toast('Letzte Runde gelöscht');return}
   if(t.id==='end'&&g){order=[];putGame({...g,done:true,ended:Date.now()});return}
-  if(b=t.closest('[data-dr]')){const k=b.dataset.dr;if(confirmDel===k){const[gid,ri]=k.split(':'),gg=S.games[gid];confirmDel=null;putGame({...gg,rounds:gg.rounds.filter((_,i)=>i!==+ri)});toast('Runde gelöscht – Bestenliste aktualisiert')}else{confirmDel=k;render()}return}
+  if(b=t.closest('[data-dr]')){const k=b.dataset.dr;if(confirmDel===k){const[gid,ri]=k.split(':'),gg=S.games[gid];confirmDel=null;putGame({...gg,rounds:gg.rounds.filter((_,i)=>i!==+ri)});klang('wischen');toast('Runde gelöscht – Bestenliste aktualisiert')}else{confirmDel=k;render()}return}
   if(b=t.closest('[data-op]')){open=b.dataset.op||null;confirmDel=null;render();return}
   if(b=t.closest('[data-del]')){const id=b.dataset.del;if(confirmDel===id){confirmDel=null;open=null;delete S.games[id];save();render();remoteDel('games',id);publishLive();toast('Partie gelöscht – Bestenliste aktualisiert')}else{confirmDel=id;render()}return}
   if(b=t.closest('[data-re]')){const a=active();if(a&&a.id!==b.dataset.re)putGame({...a,done:true});putGame({...S.games[b.dataset.re],done:false});tab='spiel';render();return}
