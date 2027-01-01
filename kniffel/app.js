@@ -92,12 +92,25 @@ function rollAnim(c) {
   if (!c || !c.g.dice || c.g.opt.dice === 'echt' && !c.g.pl[c.g.turn].bot) { shown = ''; return; }
   const key = [c.g.id, c.g.turn, E.filled(c.g.pl[c.g.turn]), c.g.rolls].join();
   if (key === shown) return; shown = key;
+  klang('wuerfel', 5 - c.g.held.length);
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   main.querySelectorAll('.dice .cube').forEach((el, i) => {
     if (c.g.held.includes(i)) return;
     const [x, y] = SHOW[el.dataset.n], s = Math.random() < .5 ? -1 : 1;
     el.animate([{ transform: turn(x + s * 720 + Math.random() * 90, y + 540 + Math.random() * 180) }, { transform: turn(x, y) }], { duration: 650 + i * 90, easing: 'cubic-bezier(.15,.7,.3,1)' });
   });
+}
+
+/* Geräusche beim Eintragen, am Ende und wenn ich online dran bin: vergleicht mit dem Stand beim letzten Zeichnen */
+let ohr = null;
+function horch(c) {
+  const g = c && (!c.on || c.g.started) ? c.g : null, alt = ohr;
+  ohr = g ? { id: g.id, created: g.created, felder: g.pl.map(E.filled), done: g.done, dran: c.on && myTurn(c) } : null;
+  if (!ohr || alt?.id !== ohr.id || alt.created !== ohr.created) return;
+  const neu = g.pl.filter((p, i) => ohr.felder[i] > alt.felder[i]), L = neu.map(p => p.last).filter(Boolean);
+  if (g.done && !alt.done) { const ich = g.pl[c.me], erster = E.ranking(g).some(r => r.rank === 1 && (c.on ? g.pl[r.i] === ich : !g.pl[r.i].bot)); return klang(erster ? 'sieg' : 'verloren'); }
+  if (L.length) klang(L.some(l => l.k === 11 && l.v) ? 'kniffel' : L.some(l => l.v) ? 'kreide' : 'streichen', 2);
+  if (ohr.dran && !alt.dran) setTimeout(() => klang('dran'), 450);
 }
 
 /* ---------- Spieltisch ---------- */
@@ -282,6 +295,7 @@ function render() {
   op.forEach(id => { const e = $(id); if (e) e.open = true; });
   for (const id in keep) { const e = $(id); if (e && keep[id]) e.value = keep[id]; }
   if (foc && keep[foc] !== undefined) $(foc)?.focus({ preventScroll: true });
+  horch(c);
   if (ui.tab === 'spiel' && !(c?.on && schau(c))) rollAnim(c);
   botStep();
   if (!O) { clearTimeout(zt); zt = null; zeig = []; } else if (zeig.length && !zt) zt = setTimeout(zeigWeiter, ZEIG);
@@ -385,10 +399,10 @@ document.addEventListener('click', e => {
   if (d.seg) { const [k, v] = d.seg.split(':'); if (k === 'mode' || k === 'dice') { pref[k] = v; savePref(); if (v === 'online') loadMine(); } else { ui[k] = v; if (k === 'best' && v === 'online') loadBest(); } return render(); }
   if (d.p) { const i = ui.sel.indexOf(d.p); i >= 0 ? ui.sel.splice(i, 1) : ui.sel.push(d.p); return render(); }
   if (d.pb) { const n = +d.pb; ui.bots = ui.bots.includes(n) ? ui.bots.filter(x => x !== n) : [...ui.bots, n]; return render(); }
-  if (d.die) { const i = +d.die, c = cur(); if (c.g.opt.dice === 'echt') { ui.real.splice(i, 1); c.g.dice = null; c.g.rolls = 0; ui.cat = null; if (!c.on) save(); } else ui.hold = ui.hold.includes(i) ? ui.hold.filter(x => x !== i) : [...ui.hold, i]; return render(); }
-  if (d.real) { const c = cur(); ui.real = [...ui.real, +d.real].slice(0, 5); if (ui.real.length === 5) { E.setDice(c.g, ui.real); if (!c.on) { ui.undo = null; save(); } } return render(); }
+  if (d.die) { klang('tipp'); const i = +d.die, c = cur(); if (c.g.opt.dice === 'echt') { ui.real.splice(i, 1); c.g.dice = null; c.g.rolls = 0; ui.cat = null; if (!c.on) save(); } else ui.hold = ui.hold.includes(i) ? ui.hold.filter(x => x !== i) : [...ui.hold, i]; return render(); }
+  if (d.real) { klang('tipp'); const c = cur(); ui.real = [...ui.real, +d.real].slice(0, 5); if (ui.real.length === 5) { E.setDice(c.g, ui.real); if (!c.on) { ui.undo = null; save(); } } return render(); }
   if (d.sort) { ui.sort = d.sort; return render(); }
-  if (d.cat) { ui.cat = ui.cat === +d.cat ? null : +d.cat; return render(); }
+  if (d.cat) { klang('tipp'); ui.cat = ui.cat === +d.cat ? null : +d.cat; return render(); }
   if (d.bot) return move({ act: 'bot', level: +d.bot });
   if (d.adm) return sure('adm' + d.adm, () => move({ act: 'admin', i: +d.adm }));
   if (d.raus) return sure('raus' + d.raus, () => move({ act: 'kick', i: +d.raus }));

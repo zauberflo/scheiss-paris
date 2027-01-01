@@ -17,6 +17,12 @@ Ein Tipp auf den Titel oben links öffnet die Spielauswahl (`spiele.js`). Die Ap
   `/api/` auf. Dafür braucht es in Cloudflare die Worker-Route `scheiss-paris.fglab.dev/api/*` → `kniffel`.
   Der Quelltext des Dienstes liegt in [`kniffel-dienst/`](kniffel-dienst/README.md).
 
+### Töne
+
+Alle drei Spiele haben passende Geräusche (Karten, Würfel, Kreide, Säcke), erzeugt in `klang.js` ohne Tondateien. Der Lautsprecher in der
+Kopfzeile schaltet sie für alle Spiele zugleich stumm, das Gerät merkt sich das. Am iPhone schweigen sie auch im Stumm-Modus des Geräts.
+Ein Spiel spielt einen Ton mit `klang('name')`.
+
 ## 1. Auf GitHub Pages veröffentlichen
 
 1. Auf github.com ein neues Repository anlegen, z. B. `scheiss-paris` (Public).
@@ -141,7 +147,7 @@ Sie zählen zum Spielstand und können die Partie beenden, ändern aber die Elo-
 
 ## Updates
 
-Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v47'` hochzählen,
+Nach einer Änderung in `sw.js` die Zeile `const C = 'scheiss-paris-v48'` hochzählen,
 damit die Handys die neue Version laden.
 
 Neues Icon: Den Icon-Dateien neue Namen geben (z. B. `-v3`) und überall eintragen, auch im Manifest.
