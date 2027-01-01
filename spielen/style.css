@@ -139,8 +139,8 @@ li{margin:4px 0}
 dialog#blatt{border:0;margin:auto;padding:18px;width:min(440px,calc(100vw - 28px - var(--l) - var(--r)));max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - var(--b));overflow-y:auto;border-radius:20px;background:var(--bg);color:var(--ink)}
 #blatt::backdrop{background:#000a}
 #blatt:focus{outline:0}
-/* Die Knöpfe bleiben unten sichtbar, auch wenn man weiterscrollen kann */
-#blatt>.btns{position:sticky;bottom:-18px;z-index:1;margin:6px -18px -18px;padding:8px 18px 18px;background:var(--bg)}
+/* Die Knöpfe bleiben unten sichtbar, auch wenn man weiterscrollen kann. Sie stehen immer zuletzt, sonst verdecken sie den Text danach. */
+#blatt>.btns{position:sticky;bottom:-18px;z-index:1;margin:6px -18px -18px;padding:8px 18px 18px;background:var(--bg);align-self:start}
 .board{background:var(--felt);color:#f6f0df;border-radius:16px;padding:4px 14px;list-style:none;margin:0;font-size:16px}
 .board li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:9px 0;border-top:1px dashed #ffffff30;margin:0}
 .board li:first-child{border-top:0}
